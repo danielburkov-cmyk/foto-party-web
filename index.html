@@ -121,6 +121,7 @@ body.show{background:var(--n);color:#fff}body.show main{--ink:#fff;--bg:var(--n)
 .risk{color:var(--y);font-weight:800;text-align:center;margin:0}
 .thumbs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,420px)}.thumbs button{display:grid;justify-items:center;gap:2px;padding:12px;font-size:18px}.thumbs span{font-size:64px;line-height:1.1}.thumbs .on{background:var(--y);color:var(--n)}.say .thumbs span{font-size:34px}.say .thumbs button{padding:6px}
 #tally{display:grid;gap:10px}@media(max-width:859px){.stage{min-height:auto}.show .print img{max-height:36vh}}
+.risk span{font-variant-numeric:tabular-nums}
 .po,.po *{box-sizing:border-box}.po4{width:794px;height:1122px;position:relative;overflow:hidden;background:#fff}
 .po4>div{position:absolute;width:397px;height:561px;overflow:hidden}.po4>div:nth-child(2n){left:397px}.po4>div:nth-child(n+3){top:561px}.po4 .po{zoom:.5}
 .po{width:794px;height:1122px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 40px;font:600 21px/1.3 Figtree,system-ui,sans-serif;color:#16101f;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -210,7 +211,7 @@ const rpc=(f,a)=>call('/rest/v1/rpc/'+f,{headers:{apikey:KEY,'Content-Type':'app
 const my=(f,a)=>rpc(f,{p_token:T,...a});
 const foto=(q,body)=>call('/functions/v1/fotos?a='+q,{headers:{apikey:KEY,'x-gast':T,...(body?{'Content-Type':'image/jpeg'}:{})},body,wait:60000});
 
-let T=null,S=null,V={n:'start'},D={name:'',pack:'Geburtstag',me:'',code:'',custom:[],cin:''},pend=null,busy=false,off=false,url={};
+let T=null,S=null,V={n:'start'},D={name:'',pack:'Geburtstag',me:'',code:'',custom:[],cin:'',grace:5},pend=null,busy=false,off=false,url={};
 const store=t=>{T=t;try{t?localStorage.setItem('gast',t):localStorage.removeItem('gast')}catch{}};
 /* Beendete Partys bleiben auf diesem Gerät erreichbar, solange es sie gibt */
 const past=()=>{try{return JSON.parse(localStorage.getItem('frueher'))||[]}catch{return[]}};
@@ -226,7 +227,7 @@ const note=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}ca
 let LOOK=null;try{LOOK=localStorage.getItem('figur')}catch{}
 if(!/^\d{7}$/.test(LOOK||'')){LOOK=dice();note('figur',LOOK)}
 const dress=async()=>{if(S&&['lobby','play'].includes(S.phase)&&pl(S.me.id).look!==LOOK){await my('set_look',{p_look:LOOK});await pull()}};
-const pull=async()=>{const n=await my('party_state'),j=JSON.stringify(n),ch=j!==JSON.stringify(S);S=n;if(ch)note('stand',j);return ch};
+const pull=async()=>{const n=await my('party_state'),d=n.now*1000-Date.now();if(Math.abs(d-skew)>700)skew=d;delete n.now;const j=JSON.stringify(n),ch=j!==JSON.stringify(S);S=n;if(ch)note('stand',j);return ch};
 
 /* ---------- Fotos, die noch nicht hochgeladen sind. Sie überstehen Funkloch und Neuladen ---------- */
 let line=[],idb=null,sending=false;
@@ -266,6 +267,11 @@ const tally=s=>!s.photo||!s.text?'':`${S.phase==='show'&&S.vote?.photo===s.photo
 const count=()=>{const s=S.slides[V.i],t=$('.stamp');$('#tally').innerHTML=tally(s);if(t&&t.textContent!==stampOf(s)){t.textContent=stampOf(s);t.classList.toggle('r',!!(s.by||s.void))}};
 /* Sagt den Gästen, welches Foto gerade zu sehen ist */
 const stage=()=>{const s=S.slides?.[V.i];return S.phase==='show'&&s?my('stage',{p_photo:s.photo}):Promise.resolve()};
+/* Uhr bis zum Ablauf der Frist. Gezählt wird nach der Uhr des Servers, falls die am Handy falsch geht */
+let skew=0;
+const left=end=>Math.ceil(end-(Date.now()+skew)/1000),mmss=n=>`${n/60|0}:${String(n%60).padStart(2,'0')}`,mins=n=>n===1?'1 Minute':n+' Minuten';
+const clock=(end,a,b)=>end&&left(end)>0?`<p class="risk" data-end="${end}">${a}<span>${mmss(left(end))}</span>${b}</p>`:'';
+setInterval(()=>document.querySelectorAll('[data-end]').forEach(e=>{const n=left(+e.dataset.end);if(n>0)e.firstElementChild.textContent=mmss(n);else e.remove()}),250);
 const VIEWS={
 wheel:()=>V.p?`<div class="full"><span class="huge">${sign(V.p)[0]}</span><h1>${esc(sign(V.p)[1])}</h1><button data-a="paid">Erledigt</button></div>`:`<div class="full"><h1>Erwischt!</h1><p>${esc(nm(due()?.by))} hat dich durchschaut. Dreh am Strafrad.</p><div class="wh">${wheel()}</div><button class="y" data-a="spin">Drehen</button></div>`,
 start:()=>`<section class="hero">${camera}<div><h1>Foto-Party</h1><p>Jeder bekommt geheime Fotoaufträge aufs eigene Handy. Wer beim Erfüllen auffällt, fliegt auf. Am Ende zeigt die Show, wer was im Schilde führte.</p><button data-a="setup">Party starten</button><button class="q" data-a="join">Party beitreten</button><button class="q me1" data-a="me">${face(LOOK)}Dein Charakter</button>${past().length?`<div class="bust"><strong>Frühere Partys</strong>${past().map((p,i)=>`<button class="t" data-a="reopen" data-v="${i}">${esc(p.n)}</button>`).join('')}</div>`:''}</div></section>`,
@@ -273,6 +279,7 @@ choose:()=>`<div class="full">${face(LOOK)}<h1 style="font-size:clamp(32px,8vw,5
 setup:()=>`<div class="top"><h1>Neue Party</h1><button class="t" data-a="start">Abbrechen</button></div>
 ${field('pname','name','Wie heißt die Party?','Lenas Geburtstag',40)}${field('mename','me','Und wie heißt du?','Dein Name',18)}<button type="button" class="q me1" data-a="me">${face(LOOK)}Dein Charakter</button>
 <fieldset><legend>Welche Aufträge passen?</legend><div class="pick">${PACKS.map(k=>`<label><input type="radio" name="pack" id="pack-${k}" value="${k}" ${D.pack===k?'checked':''}>${k}</label>`).join('')}</div></fieldset>
+<fieldset><legend>Wie lange kann man nach einem Foto noch erwischt werden?</legend><div class="pick">${[1,3,5,10].map(k=>`<label><input type="radio" name="grace" value="${k}" ${D.grace===k?'checked':''}>${mins(k)}</label>`).join('')}</div></fieldset>
 <form data-f="custom"><label class="l" for="cin">Eigene Aufträge mit Insidern, wenn du magst</label><div class="row"><div class="g"><input type="text" id="cin" data-d="cin" maxlength="110" autocomplete="off" placeholder="Fotografiere Papa am Grill" value="${esc(D.cin)}"></div><button class="q">Hinzufügen</button></div>
 <ul class="tags">${D.custom.map((p,i)=>`<li>${esc(p)}<button type="button" data-a="rmc" data-v="${i}" aria-label="Auftrag entfernen">×</button></li>`).join('')}</ul></form>
 <button data-a="create">Party anlegen</button>`,
@@ -289,15 +296,15 @@ ${[['title','Überschrift',40],['line','Dein Satz für die Gäste',60]].map(([k,
 lobby:()=>`<div class="top"><h1>${esc(S.name)}</h1></div><div class="lob"><p>Scannt den Code mit der Kamera oder gebt ihn von Hand ein.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>
 ${plakat()}${crowd()}${S.me.host?`<button data-a="begin" ${S.players.length<2?'disabled':''}>${S.players.length<2?'Warten auf mindestens zwei Leute':`Mit ${S.players.length} Leuten loslegen`}</button>`:'<p>Du bist dabei. Gleich geht es los.</p>'}<button class="q me1" data-a="me">${face(LOOK)}Dein Charakter</button><button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button>`,
 home:()=>{const b=S.busts;return `<div class="top"><h2>${esc(S.name)}</h2><button class="t" data-a="invite">Code ${esc(S.code)}</button></div>
-<button class="pad" id="pad" aria-label="Gedrückt halten, um den Auftrag zu lesen">${face(ix(S.me.id))}<b>${esc(S.me.name)}, dein Auftrag</b><span>Gedrückt halten. Loslassen versteckt ihn sofort.</span></button>${S.risk?`<p class="risk">⏱️ Noch ${S.risk} ${S.risk===1?'Minute':'Minuten'}, dann ist dein letztes Foto sicher.</p>`:''}
+<button class="pad" id="pad" aria-label="Gedrückt halten, um den Auftrag zu lesen">${face(ix(S.me.id))}<b>${esc(S.me.name)}, dein Auftrag</b><span>Gedrückt halten. Loslassen versteckt ihn sofort.</span></button>${clock(S.riskEnd,'⏱️ Noch ',', dann ist dein letztes Foto sicher.')}
 <div class="row"><label class="file g">Foto aufnehmen<input type="file" id="shot" accept="image/*"></label><button class="q" data-a="swap" ${S.me.swapped?'disabled':''}>${S.me.swapped?'Schon getauscht':'Einmal tauschen'}</button></div>
 <button class="q" data-a="list">Diese ${(S.list||[]).length} Aufträge sind im Spiel</button>
-${S.alarm?`<p class="risk">📸 Jemand hat einen Auftrag erfüllt! Noch ${S.alarm} ${S.alarm===1?'Minute':'Minuten'} zum Erwischen.</p>`:''}<button class="y" data-a="acc">Erwischt! Ich habe einen Verdacht</button>
+${clock(S.alarmEnd,'📸 Jemand hat einen Auftrag erfüllt! Noch ',' zum Erwischen.')}<button class="y" data-a="acc">Erwischt! Ich habe einen Verdacht</button>
 <div class="bust"><strong>${S.photos} ${S.photos===1?'Foto':'Fotos'} im Kasten, ${b.length} aufgeflogen</strong>${line.length?`<span>${line.length===1?'Ein Foto wartet':line.length+' Fotos warten'} auf Netz und ${line.length===1?'wird':'werden'} nachgeschickt.</span>`:''}${b.slice(-4).reverse().map(m=>`<span>${esc(nm(m.by))} hat ${m.on===S.me.id?'dich':esc(nm(m.on))} erwischt.${m.penalty?' '+esc(m.penalty):''}</span>`).join('')}</div>
 <div class="row">${S.me.host?'<button class="q g" data-a="ask">Party beenden und enthüllen</button>':''}<button class="t" data-a="rules">Regeln</button><button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button></div>`},
 invite:()=>`<div class="top"><h1>Noch jemand?</h1>${back()}</div><div class="lob"><p>Nachzügler können jederzeit einsteigen.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>${plakat()}`,
 list:()=>`<div class="top"><h1>Im Spiel</h1>${back()}</div><p>Wer macht was? Das weiß keiner. Manche Aufträge hat vielleicht niemand.</p><ul class="opts">${(S.list||[]).map(t=>{const b=S.busts.filter(b=>b.text===t);return `<li class="${b.length?'x':''}">${tile(t)}${b.map(b=>`<small>${b.on===S.me.id?'Du':esc(nm(b.on))}: erwischt</small>`).join('')}</li>`}).join('')}</ul>`,
-rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div><p>Fotografiere heimlich deinen Auftrag. Benimmt sich jemand komisch? Tippe auf „Erwischt!“. Wer auffliegt, dreht am Strafrad.</p><p>Nach dem Foto bekommen alle eine Meldung, aber ohne Namen. Dann haben sie 5 Minuten Zeit, dich zu erwischen. Danach bist du sicher.</p><p>In der Show stimmt ihr am Handy ab, ob ein Foto zum Auftrag passt. Sagt die Mehrheit Nein, gibt es keine Punkte.</p>
+rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div><p>Fotografiere heimlich deinen Auftrag. Benimmt sich jemand komisch? Tippe auf „Erwischt!“. Wer auffliegt, dreht am Strafrad.</p><p>Nach dem Foto bekommen alle eine Meldung, aber ohne Namen. Dann haben sie ${mins(S.grace)} Zeit, dich zu erwischen. Danach bist du sicher.</p><p>In der Show stimmt ihr am Handy ab, ob ein Foto zum Auftrag passt. Sagt die Mehrheit Nein, gibt es keine Punkte.</p>
 <ul class="rank">${[['+3','Auftrag fotografiert, niemand merkt es'],['+1','Auftrag fotografiert, aber aufgeflogen'],['+2','Du erwischst jemanden bei seinem Auftrag'],['−1','Falscher Verdacht']].map(r=>`<li><span class="n">${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>
 <p>Tipp: Mach Tarnfotos von fremden Aufträgen. Das bringt keine Punkte, aber alle fallen darauf rein.</p>`,
 ask:()=>`<div class="full">${face(LOOK)}<h2>Alle vor den Bildschirm?</h2><p>Danach sind keine Fotos und kein Verdacht mehr möglich. Die Show läuft auf diesem Gerät.</p><button class="y" data-a="show">Enthüllung starten</button>${back('Weiterspielen')}</div>`,
@@ -375,7 +382,7 @@ start:()=>go('start'),setup:()=>go('setup'),join:()=>go('join'),home:()=>go(base
 reopen:async i=>{const p=past()[i];store(p.t);try{await pull();if(S.slides)await photos();go(base())}catch(x){store(null);S=null;if(!(x instanceof Refused))throw x;unpast(p.t);go('start');toast('Diese Party wurde gelöscht.')}},
 acc:()=>go('acc'),album:async()=>{await photos();go('album')},
 rmc:v=>{D.custom.splice(v,1);render()},
-create:async()=>{if(!D.me.trim())return toast('Wie heißt du?'),$('#mename').focus();await enter(await rpc('create_party',{p_name:D.name,p_pack:D.pack,p_player:D.me,p_custom:D.custom}))},
+create:async()=>{if(!D.me.trim())return toast('Wie heißt du?'),$('#mename').focus();await enter(await rpc('create_party',{p_name:D.name,p_pack:D.pack,p_player:D.me,p_custom:D.custom,p_grace:D.grace}))},
 enter:async()=>{if(D.code.trim().length!==6)return toast('Der Code hat sechs Zeichen.');if(!D.me.trim())return toast('Wie heißt du?');await enter(await rpc('join_party',{p_code:D.code,p_player:D.me}));history.replaceState(null,'',location.pathname)},
 begin:async()=>{await my('start_party');await pull();go('home')},
 swap:async()=>{await my('swap_mission');await pull();render();toast('Neuer Auftrag liegt bereit.')},
@@ -398,15 +405,15 @@ const oops=x=>{if(x instanceof Refused){toast(x.message);if(/nicht angemeldet/.t
 const run=async(k,v)=>{if(busy)return;busy=true;app.setAttribute('aria-busy','true');try{await A[k](v)}catch(x){oops(x)}finally{busy=false;app.removeAttribute('aria-busy')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||busy)return;$('#toast').hidden=true;run(b.dataset.a,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='join')return run('enter');const t=D.cin.trim();if(t.length<3)return;if(D.custom.length>=30)return toast('Mehr als 30 gehen nicht.');if(!D.custom.includes(t))D.custom.push(t);D.cin='';render();$('#cin').focus()});
-document.addEventListener('input',e=>{const k=e.target.dataset.d;if(k)D[k]=e.target.value;if(e.target.name==='pack')D.pack=e.target.value;if(V.n==='poster'){const n=e.target.name,v=e.target.value;PO[n]=n==='color'||n==='cards'?+v:v;note('plakat',JSON.stringify(PO));preview()}});
+document.addEventListener('input',e=>{const k=e.target.dataset.d;if(k)D[k]=e.target.value;if(e.target.name==='pack')D.pack=e.target.value;if(e.target.name==='grace')D.grace=+e.target.value;if(V.n==='poster'){const n=e.target.name,v=e.target.value;PO[n]=n==='color'||n==='cards'?+v:v;note('plakat',JSON.stringify(PO));preview()}});
 document.addEventListener('change',async e=>{if(e.target.id!=='shot'||!e.target.files[0])return;try{const b=await shrink(e.target.files[0]);pend={b,u:URL.createObjectURL(b)};go('shot')}catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein anderes.')}});
 document.addEventListener('keydown',e=>{if(V.n!=='show'||busy)return;if(e.key==='ArrowRight')run('next');if(e.key==='ArrowLeft')run('prev')});
 /* Alle drei Sekunden nachsehen, ob sich etwas getan hat. In der Rangliste reicht ein ruhigerer Takt. */
-const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&(V.n!=='show'||S?.phase==='show'))try{const was=S?.phase,n=S?.busts.length||0,risk=S?.risk,done=S?.done,ch=await pull(),had=line.length;if(V.n!=='me')await dress();await flush();if(had&&V.n==='home'&&!held)render();if(off){off=false;$('#toast').hidden=true}
+const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&(V.n!=='show'||S?.phase==='show'))try{const was=S?.phase,n=S?.busts.length||0,risk=S?.riskEnd,done=S?.done,ch=await pull(),had=line.length;if(V.n!=='me')await dress();await flush();if(had&&V.n==='home'&&!held)render();if(off){off=false;$('#toast').hidden=true}
   if(V.n==='show'){const s=S.slides?.[V.i];if(s&&S.phase==='show'){if((S.vote?.photo||null)!==(s.text&&s.photo||null))await stage();if(ch&&!busy)count()}}
   else if(ch&&!busy){if(was!==S.phase&&V.n==='shot'&&S.phase!=='play'){pend=null;toast('Die Party ist gerade zu Ende gegangen.')}
    if(was!==S.phase||['lobby','home','list','done','wait'].includes(V.n)&&!held)render();if(was!==S.phase&&S.phase==='done')confetti();
-   if(S.busts.length>n&&due())navigator.vibrate?.([200,100,200]);else if(risk&&!S.risk&&S.phase==='play')toast('Geschafft! Niemand hat dich erwischt.');
+   if(S.busts.length>n&&due())navigator.vibrate?.([200,100,200]);else if(risk&&!S.riskEnd&&S.phase==='play')toast('Geschafft! Niemand hat dich erwischt.');
    if(was==='play'&&S.done>done){navigator.vibrate?.(300);if(V.n!=='home')toast('📸 Jemand hat gerade einen Auftrag erfüllt! Wer war es?')}}
   if(!busy&&!held&&due()&&['home','list','rules','invite'].includes(V.n))go('wheel');
  }catch(x){if(x instanceof Refused)oops(x);else if(!off){off=true;toast('Keine Verbindung. Ich versuche es weiter.')}}
