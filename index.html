@@ -74,6 +74,7 @@ body.show{background:#2a1030;color:#ffe9a3}body.show main{--ink:#ffd42a;--bg:#2a
 .lob{display:grid;gap:20px;justify-items:center;text-align:center}.ppl div{background:var(--card);border-radius:14px;padding:10px 8px 14px;display:grid;justify-items:center;font-weight:800;overflow-wrap:anywhere}
 .home .pad{min-height:240px;flex:0 1 320px}#cd{text-transform:uppercase}
 .stamp{animation-delay:.8s;animation-fill-mode:backwards;white-space:nowrap}
+.deck{list-style:none;margin:0;padding:0;display:grid;gap:10px}.deck li{background:var(--card);border-radius:14px;padding:14px 16px;display:grid;gap:4px}.deck .x span{text-decoration:line-through}.deck small{font-weight:800}
 </style></head><body>
 <main id="app"></main><div id="toast" role="status" hidden></div>
 <script src="qrcode.js"></script>
@@ -108,6 +109,11 @@ const foto=(q,body)=>call('/functions/v1/fotos?a='+q,{headers:{apikey:KEY,'x-gas
 
 let T=null,S=null,V={n:'start'},D={name:'',pack:'Geburtstag',me:'',code:'',custom:[],cin:''},pend=null,busy=false,off=false,url={};
 const store=t=>{T=t;try{t?localStorage.setItem('gast',t):localStorage.removeItem('gast')}catch{}};
+/* Beendete Partys bleiben auf diesem Gerät erreichbar, solange es sie gibt */
+const past=()=>{try{return JSON.parse(localStorage.getItem('frueher'))||[]}catch{return[]}};
+const unpast=t=>{const a=past().filter(p=>p.t!==t);note('frueher',a.length?JSON.stringify(a):null)};
+const shelve=()=>{note('frueher',JSON.stringify([{t:T,n:S.name},...past().filter(p=>p.t!==T)].slice(0,20)));clear()};
+const clear=()=>{Object.values(url).forEach(u=>URL.revokeObjectURL(u));url={};line=[];disk(s=>s.clear());store(null);note('stand');S=null};
 const pl=id=>S.players.find(p=>p.id===id)||{name:'Gast',face:0},ix=id=>pl(id).face,nm=id=>pl(id).name;
 const load=src=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=src});
 const blobOf=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Bild')),'image/jpeg',q));
@@ -135,7 +141,7 @@ const qr=()=>{const q=qrcode(0,'M');q.addData(link());q.make();return q.createSv
 const field=(id,k,l,ph,max,x='')=>`<div><label class="l" for="${id}">${l}</label><input type="text" id="${id}" data-d="${k}" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(D[k])}" ${x}></div>`;
 const crowd=()=>`<div class="ppl">${S.players.map(p=>`<div>${face(p.face)}${esc(p.name)}</div>`).join('')}</div>`;
 const VIEWS={
-start:()=>`<section class="hero">${camera}<div><h1>Foto-Party</h1><p>Jeder bekommt geheime Fotoaufträge aufs eigene Handy. Wer beim Erfüllen auffällt, fliegt auf. Am Ende zeigt die Show, wer was im Schilde führte.</p><button data-a="setup">Party starten</button><button class="q" data-a="join">Party beitreten</button></div></section>`,
+start:()=>`<section class="hero">${camera}<div><h1>Foto-Party</h1><p>Jeder bekommt geheime Fotoaufträge aufs eigene Handy. Wer beim Erfüllen auffällt, fliegt auf. Am Ende zeigt die Show, wer was im Schilde führte.</p><button data-a="setup">Party starten</button><button class="q" data-a="join">Party beitreten</button>${past().length?`<div class="bust"><strong>Frühere Partys</strong>${past().map((p,i)=>`<button class="t" data-a="reopen" data-v="${i}">${esc(p.n)}</button>`).join('')}</div>`:''}</div></section>`,
 choose:()=>`<div class="full">${face(1)}<h1 style="font-size:clamp(32px,8vw,52px)">Wie willst du mitspielen?</h1><p>Beides funktioniert gleich, ihr seid in derselben Party.</p><button data-a="join">Im Browser mitspielen</button><a class="link" href="fotoparty://join?code=${encodeURIComponent(D.code)}">In der App öffnen</a><p class="small">Dafür muss die Foto-Party-App schon auf deinem iPhone sein.</p></div>`,
 setup:()=>`<div class="top"><h1>Neue Party</h1><button class="t" data-a="start">Abbrechen</button></div>
 ${field('pname','name','Wie heißt die Party?','Lenas Geburtstag',40)}${field('mename','me','Und wie heißt du?','Dein Name',18)}
@@ -149,13 +155,15 @@ ${crowd()}${S.me.host?`<button data-a="begin" ${S.players.length<2?'disabled':''
 home:()=>{const b=S.busts;return `<div class="top"><h2>${esc(S.name)}</h2><button class="t" data-a="invite">Code ${esc(S.code)}</button></div>
 <button class="pad" id="pad" aria-label="Gedrückt halten, um den Auftrag zu lesen">${face(ix(S.me.id))}<b>${esc(S.me.name)}, dein Auftrag</b><span>Gedrückt halten. Loslassen versteckt ihn sofort.</span></button>
 <div class="row"><label class="file g">Foto aufnehmen<input type="file" id="shot" accept="image/*"></label><button class="q" data-a="swap" ${S.me.swapped?'disabled':''}>${S.me.swapped?'Schon getauscht':'Einmal tauschen'}</button></div>
+<button class="q" data-a="list">Diese ${(S.list||[]).length} Aufträge sind im Spiel</button>
 <button class="red" data-a="acc">Erwischt! Ich habe einen Verdacht</button>
 <div class="bust"><strong>${S.photos} ${S.photos===1?'Foto':'Fotos'} im Kasten, ${b.length} aufgeflogen</strong>${line.length?`<span>${line.length===1?'Ein Foto wartet':line.length+' Fotos warten'} auf Netz und ${line.length===1?'wird':'werden'} nachgeschickt.</span>`:''}${b.slice(-4).reverse().map(m=>`<span>${esc(nm(m.by))} hat ${m.on===S.me.id?'dich':esc(nm(m.on))} erwischt.</span>`).join('')}</div>
 <div class="row">${S.me.host?'<button class="q g" data-a="ask">Party beenden und enthüllen</button>':''}<button class="t" data-a="rules">Regeln</button><button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button></div>`},
 invite:()=>`<div class="top"><h1>Noch jemand?</h1>${back()}</div><div class="lob"><p>Nachzügler können jederzeit einsteigen.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>`,
-rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div>
+list:()=>`<div class="top"><h1>Im Spiel</h1>${back()}</div><p>Alle sehen dieselbe Liste. Wer welchen Auftrag hat, weiß niemand, und manche hat vielleicht keiner.</p><ul class="deck">${(S.list||[]).map(t=>{const b=S.busts.filter(b=>b.text===t);return `<li class="${b.length?'x':''}"><span>${esc(t)}</span>${b.map(b=>`<small>${b.on===S.me.id?'Du wurdest':esc(nm(b.on))+' wurde'} dabei erwischt.</small>`).join('')}</li>`}).join('')}</ul>`,
+rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div><p>Du bekommst einen geheimen Auftrag und fotografierst ihn, ohne dass es jemand merkt. Alle Aufträge stehen in einer Liste, die jeder sieht. Verhält sich jemand verdächtig, tippst du auf „Erwischt!“ und wählst Person und Auftrag.</p>
 <ul class="rank">${[['+3','Auftrag fotografiert, niemand merkt es'],['+1','Auftrag fotografiert, aber aufgeflogen'],['+2','Du erwischst jemanden bei seinem Auftrag'],['−1','Falscher Verdacht']].map(r=>`<li><span class="n">${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>
-<p>Auch ein altes Foto kann noch auffliegen, bis die Party endet. Mit Tarnfotos lenkst du ab: Sie bringen keine Punkte, aber niemand weiß, welches Foto echt war.</p>`,
+<p>Auch ein altes Foto kann noch auffliegen, bis die Party endet. Mit Tarnfotos lenkst du ab, am besten mit einem fremden Auftrag aus der Liste: Sie bringen keine Punkte, aber niemand weiß, welches Foto echt war.</p>`,
 ask:()=>`<div class="full">${face(1)}<h2>Alle vor den Bildschirm?</h2><p>Danach sind keine Fotos und kein Verdacht mehr möglich. Die Show läuft auf diesem Gerät.</p><button class="red" data-a="show">Enthüllung starten</button>${back('Weiterspielen')}</div>`,
 shot:()=>`<div class="top"><h2>Was ist das für ein Foto?</h2></div><img class="shot" src="${pend.u}" alt="Dein Foto"><div class="row"><button class="g" data-a="keep" data-v="1">Das war mein Auftrag</button><button class="q g" data-a="keep" data-v="">Nur Tarnung</button></div><button class="t" data-a="again">Verwerfen</button>`,
 acc:()=>`<div class="top"><h1>Wen hast du erwischt?</h1>${back()}</div><div class="ppl">${S.players.filter(p=>p.id!==S.me.id).map(p=>`<button data-a="on" data-v="${p.id}">${face(p.face)}${esc(p.name)}</button>`).join('')}</div>`,
@@ -170,7 +178,7 @@ show:()=>{const a=S.slides;if(!a.length)return `<div class="full"><h1>Keine Foto
 done:()=>{const r=S.scores,mx=Math.max(1,r[0].points),w=r.filter(x=>x.points===r[0].points);
  return `<div class="top"><h1>${w.length>1?'Unentschieden: '+w.map(x=>esc(nm(x.player))).join(' und '):esc(nm(r[0].player))+' gewinnt'}</h1></div><ol class="rank">${r.map(x=>`<li>${face(ix(x.player))}<strong>${esc(nm(x.player))}</strong><span class="n">${x.points}</span><div class="bar"><i style="width:${Math.max(0,x.points)/mx*100}%"></i></div><small>${[[x.clean,'unentdeckt'],[x.caught,'mit Foto aufgeflogen'],[x.hits,'andere erwischt'],[x.misses,'Fehlalarm']].filter(q=>q[0]).map(q=>q.join(' ')).join(', ')||'Diesmal ganz unauffällig'}</small></li>`).join('')}</ol>
 ${S.open.length?`<div class="bust"><strong>Diese Aufträge blieben offen</strong>${S.open.map(m=>`<span>${esc(nm(m.player))}: ${esc(m.text)}</span>`).join('')}</div>`:''}
-<div class="row"><button class="g" data-a="album">Album ansehen</button>${S.me.host?'<button class="q" data-a="replay">Show wiederholen</button>':''}<button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button></div>`},
+<div class="row"><button class="g" data-a="album">Album ansehen</button>${S.me.host?'<button class="q" data-a="replay">Show wiederholen</button>':''}<button class="q" data-a="shelf">Zum Start</button><button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button></div>`},
 ask2:()=>`<div class="full"><h2>${S.me.host?'Party für alle löschen?':'Party verlassen?'}</h2><p>${S.me.host?'Alle Fotos verschwinden für alle Gäste.'+(S.phase==='done'?' Sichert vorher euer Album.':''):S.phase==='lobby'?'Mit dem Code kannst du später wieder beitreten.':S.phase==='done'?'Du kommst danach nicht mehr an dieses Album.':'Deine Punkte und Fotos bleiben in der Party, aber du kommst nicht mehr an sie heran.'}</p><button class="red" data-a="del">${S.me.host?'Alles löschen':'Verlassen'}</button><button class="t" data-a="home">Zurück</button></div>`,
 album:()=>`<div class="top"><h1>Euer Album</h1>${back()}</div><p>Zu jedem Foto steht dabei, wer es gemacht hat, warum, und ob jemand etwas gemerkt hat. Eigene Fotos kannst du herausnehmen.</p>
 <div class="row"><button data-a="pdf" id="pdf">Album als PDF sichern</button></div><p class="small">Quadratisch, 20 x 20 cm plus 3 mm Beschnitt. Fragt vor dem Drucken nach den Vorgaben eurer Druckerei.</p><div class="pages" id="pages"></div>`};
@@ -208,7 +216,7 @@ const makePdf=async step=>{const ps=pagesOf().filter(p=>p.k!=='p'||!p.f.off),c=d
 
 /* ---------- Ablauf ---------- */
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3800)};
-const OK={lobby:['lobby','ask2'],play:['home','ask2','invite','rules','ask','shot','acc','what','hit'],show:['show','wait'],done:['done','ask2','album','show']};
+const OK={lobby:['lobby','ask2'],play:['home','ask2','invite','list','rules','ask','shot','acc','what','hit'],show:['show','wait'],done:['done','ask2','album','show']};
 const base=()=>!S?'start':{lobby:'lobby',play:'home',show:S.me.host?'show':'wait',done:'done'}[S.phase];
 const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join','choose'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0};
  document.body.className=V.n==='show'?'show':V.n==='hit'&&V.ok?'alarm':'';app.className=V.n;app.innerHTML=VIEWS[V.n]();if(V.n==='album')paint();if(V.n==='home')arm()};
@@ -219,7 +227,9 @@ const arm=()=>{const b=$('#pad'),h=b.innerHTML,on=()=>{if(held)return;held=true;
  b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}});b.addEventListener('keyup',of);b.addEventListener('contextmenu',e=>e.preventDefault())};
 const enter=async r=>{store(r.token);await pull();go(base())};
 const A={
-start:()=>go('start'),setup:()=>go('setup'),join:()=>go('join'),home:()=>go(base()),rules:()=>go('rules'),ask:()=>go('ask'),ask2:()=>go('ask2'),invite:()=>go('invite'),acc:()=>go('acc'),album:async()=>{await photos();go('album')},
+start:()=>go('start'),setup:()=>go('setup'),join:()=>go('join'),home:()=>go(base()),rules:()=>go('rules'),ask:()=>go('ask'),ask2:()=>go('ask2'),invite:()=>go('invite'),list:()=>go('list'),shelf:()=>{shelve();go('start')},
+reopen:async i=>{const p=past()[i];store(p.t);try{await pull();if(S.slides)await photos();go(base())}catch(x){store(null);S=null;if(!(x instanceof Refused))throw x;unpast(p.t);go('start');toast('Diese Party wurde gelöscht.')}},
+acc:()=>go('acc'),album:async()=>{await photos();go('album')},
 rmc:v=>{D.custom.splice(v,1);render()},
 create:async()=>{if(!D.me.trim())return toast('Wie heißt du?'),$('#mename').focus();await enter(await rpc('create_party',{p_name:D.name,p_pack:D.pack,p_player:D.me,p_custom:D.custom}))},
 enter:async()=>{if(D.code.trim().length!==6)return toast('Der Code hat sechs Zeichen.');if(!D.me.trim())return toast('Wie heißt du?');await enter(await rpc('join_party',{p_code:D.code,p_player:D.me}));history.replaceState(null,'',location.pathname)},
@@ -238,8 +248,8 @@ done:async()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=
 fs:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Vollbild geht hier nicht.')),
 off:async v=>{const s=S.slides.find(s=>s.photo===v);await my('hide_photo',{p_photo:v,p_hidden:!s.hidden});await pull();paint()},
 pdf:async()=>{const b=$('#pdf'),t=b.textContent;b.disabled=true;try{const data=await makePdf((i,n)=>b.textContent=`Seite ${i} von ${n}`),a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=(S.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Foto-Party')+'-Album.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}finally{b.disabled=false;b.textContent=t}},
-del:async()=>{if(S.me.host)await foto('delete');else await my('leave_party');Object.values(url).forEach(u=>URL.revokeObjectURL(u));url={};line=[];await disk(s=>s.clear());store(null);note('stand');S=null;go('start')}};
-const oops=x=>{if(x instanceof Refused){toast(x.message);if(/nicht angemeldet/.test(x.message)){store(null);S=null;go('start')}}else{console.warn(x);toast(x.message==='offline'?'Keine Verbindung. Versuch es gleich noch einmal.':'Das hat nicht geklappt. Versuch es noch einmal.')}};
+del:async()=>{if(S.me.host)await foto('delete');else await my('leave_party');unpast(T);clear();go('start')}};
+const oops=x=>{if(x instanceof Refused){toast(x.message);if(/nicht angemeldet/.test(x.message)){unpast(T);store(null);S=null;go('start')}}else{console.warn(x);toast(x.message==='offline'?'Keine Verbindung. Versuch es gleich noch einmal.':'Das hat nicht geklappt. Versuch es noch einmal.')}};
 const run=async(k,v)=>{if(busy)return;busy=true;app.setAttribute('aria-busy','true');try{await A[k](v)}catch(x){oops(x)}finally{busy=false;app.removeAttribute('aria-busy')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||busy)return;$('#toast').hidden=true;run(b.dataset.a,b.dataset.v)});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='join')return run('enter');const t=D.cin.trim();if(t.length<3)return;if(D.custom.length>=30)return toast('Mehr als 30 gehen nicht.');if(!D.custom.includes(t))D.custom.push(t);D.cin='';render();$('#cin').focus()});
@@ -249,13 +259,14 @@ document.addEventListener('keydown',e=>{if(V.n!=='show'||busy)return;if(e.key===
 /* Alle drei Sekunden nachsehen, ob sich etwas getan hat. In der Rangliste reicht ein ruhigerer Takt. */
 const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&V.n!=='show')try{const old=S,was=S?.phase,me=S?.me.id,n=S?.busts.length||0,ch=await pull(),had=line.length;await flush();if(had&&V.n==='home'&&!held)render();if(off){off=false;$('#toast').hidden=true}
   if(ch&&!busy){if(was!==S.phase&&V.n==='shot'&&S.phase!=='play'){pend=null;toast('Die Party ist gerade zu Ende gegangen.')}
-   if(was!==S.phase||['lobby','home','done'].includes(V.n)&&!held)render();
+   if(was!==S.phase||['lobby','home','list','done'].includes(V.n)&&!held)render();
    const b=S.busts.length>n&&S.busts.find(b=>b.on===me&&!old.busts.some(o=>o.on===b.on&&o.text===b.text));if(b){navigator.vibrate?.(200);toast(`${nm(b.by)} hat dich erwischt! Du hast einen neuen Auftrag.`)}}
  }catch(x){if(x instanceof Refused)oops(x);else if(!off){off=true;toast('Keine Verbindung. Ich versuche es weiter.')}}
  setTimeout(tick,S?.phase==='done'?15000:3000)};
 (async()=>{let old=null;try{T=localStorage.getItem('gast');old=JSON.parse(localStorage.getItem('stand'))}catch{}const c=new URLSearchParams(location.search).get('p');
  if(T){await openLine();try{await pull();if(S.slides)await photos()}catch(x){if(x instanceof Refused)oops(x);else if(old){S=old;off=true;toast('Keine Verbindung. Dein Spielstand ist noch da.')}
   else{app.innerHTML='<div class="full"><h2>Keine Verbindung</h2><p>Deine Party ist noch da. Lade die Seite neu, sobald du Netz hast.</p></div>';return}}}else openLine();
+ if(S?.phase==='done'&&c&&c.toUpperCase()!==S.code)shelve();
  if(!S&&c){D.code=c.toUpperCase().slice(0,6);V={n:/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'choose':'join'}}else V={n:base()};render();tick()})();
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
