@@ -68,6 +68,7 @@ body.show{background:#2a1030;color:#ffe9a3}body.show main{--ink:#ffd42a;--bg:#2a
 .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}.pages figure{margin:0;display:grid;gap:4px;justify-items:center}.pages canvas{width:100%;aspect-ratio:1;display:block}.pages .off canvas{opacity:.25}
 #toast{position:fixed;left:16px;right:16px;bottom:20px;margin:auto;max-width:460px;background:#2a1030;color:#ffe9a3;border:2px solid #ffd42a;border-radius:14px;padding:14px 18px;font-weight:600;text-align:center;z-index:5}#toast[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.link{font-weight:800;color:inherit;min-height:52px;display:inline-flex;align-items:center;text-underline-offset:4px}
 .code{font:400 clamp(44px,15vw,84px)/1 'Bowlby One',Impact,sans-serif;letter-spacing:.04em}
 .qr{background:#fff;padding:14px;border-radius:14px;width:min(240px,70vw)}.qr svg{display:block;width:100%;height:auto}
 .lob{display:grid;gap:20px;justify-items:center;text-align:center}.ppl div{background:var(--card);border-radius:14px;padding:10px 8px 14px;display:grid;justify-items:center;font-weight:800;overflow-wrap:anywhere}
@@ -110,7 +111,20 @@ const pl=id=>S.players.find(p=>p.id===id)||{name:'Gast',face:0},ix=id=>pl(id).fa
 const load=src=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=src});
 const blobOf=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Bild')),'image/jpeg',q));
 const shrink=async f=>{const u=URL.createObjectURL(f);try{const i=await load(u),k=Math.min(1,2433/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);let b=await blobOf(c,.86);if(b.size>4e6)b=await blobOf(c,.6);return b}finally{URL.revokeObjectURL(u)}};
-const pull=async()=>{const n=await my('party_state');const ch=JSON.stringify(n)!==JSON.stringify(S);S=n;return ch};
+const note=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}};
+const pull=async()=>{const n=await my('party_state'),j=JSON.stringify(n),ch=j!==JSON.stringify(S);S=n;if(ch)note('stand',j);return ch};
+
+/* ---------- Fotos, die noch nicht hochgeladen sind. Sie überstehen Funkloch und Neuladen ---------- */
+let line=[],idb=null,sending=false;
+const disk=f=>new Promise(r=>{if(!idb)return r();try{const t=idb.transaction('fotos','readwrite'),q=f(t.objectStore('fotos'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>r()}catch{r()}});
+const openLine=async()=>{idb=await new Promise(r=>{try{const q=indexedDB.open('foto-party-web',1);q.onupgradeneeded=()=>q.result.createObjectStore('fotos',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null);setTimeout(()=>r(null),3000)}catch{r(null)}});
+  line=(await disk(s=>s.getAll())||[]).filter(f=>f.t===T).sort((a,b)=>a.at-b.at)};
+const queue=async f=>{line.push(f);await disk(s=>s.put(f))};
+const drop=async f=>{line=line.filter(x=>x!==f);await disk(s=>s.delete(f.id))};
+/* Als Auftrag zählt ein Foto nur, wenn genau dieser Auftrag beim Hochladen noch offen ist */
+const flush=async()=>{if(sending||!line.length||S?.phase==='lobby')return;sending=true;try{while(line.length){const f=line[0];await pull();
+  try{await foto('upload&auftrag='+(f.m&&f.m===S.mission?1:0),f.b)}catch(x){if(!(x instanceof Refused))throw x;await drop(f);toast('Ein Foto kam zu spät: '+x.message);continue}
+  await drop(f);await pull()}}finally{sending=false}};
 const photos=async()=>{const want=S.slides.filter(s=>s.photo&&!url[s.photo]);if(!want.length)return;const u=await foto('urls');await Promise.all(want.map(async s=>{if(u[s.photo])try{url[s.photo]=URL.createObjectURL(await(await fetch(u[s.photo])).blob())}catch{}}))};
 
 /* ---------- Ansichten ---------- */
@@ -121,6 +135,7 @@ const field=(id,k,l,ph,max,x='')=>`<div><label class="l" for="${id}">${l}</label
 const crowd=()=>`<div class="ppl">${S.players.map(p=>`<div>${face(p.face)}${esc(p.name)}</div>`).join('')}</div>`;
 const VIEWS={
 start:()=>`<section class="hero">${camera}<div><h1>Foto-Party</h1><p>Jeder bekommt geheime Fotoaufträge aufs eigene Handy. Wer beim Erfüllen auffällt, fliegt auf. Am Ende zeigt die Show, wer was im Schilde führte.</p><button data-a="setup">Party starten</button><button class="q" data-a="join">Party beitreten</button></div></section>`,
+choose:()=>`<div class="full">${face(1)}<h1 style="font-size:clamp(32px,8vw,52px)">Wie willst du mitspielen?</h1><p>Beides funktioniert gleich, ihr seid in derselben Party.</p><button data-a="join">Im Browser mitspielen</button><a class="link" href="fotoparty://join?code=${encodeURIComponent(D.code)}">In der App öffnen</a><p class="small">Dafür muss die Foto-Party-App schon auf deinem iPhone sein.</p></div>`,
 setup:()=>`<div class="top"><h1>Neue Party</h1><button class="t" data-a="start">Abbrechen</button></div>
 ${field('pname','name','Wie heißt die Party?','Lenas Geburtstag',40)}${field('mename','me','Und wie heißt du?','Dein Name',18)}
 <fieldset><legend>Welche Aufträge passen?</legend><div class="pick">${PACKS.map(k=>`<label><input type="radio" name="pack" id="pack-${k}" value="${k}" ${D.pack===k?'checked':''}>${k}</label>`).join('')}</div></fieldset>
@@ -134,7 +149,7 @@ home:()=>{const b=S.busts;return `<div class="top"><h2>${esc(S.name)}</h2><butto
 <button class="pad" id="pad" aria-label="Gedrückt halten, um den Auftrag zu lesen">${face(ix(S.me.id))}<b>${esc(S.me.name)}, dein Auftrag</b><span>Gedrückt halten. Loslassen versteckt ihn sofort.</span></button>
 <div class="row"><label class="file g">Foto aufnehmen<input type="file" id="shot" accept="image/*"></label><button class="q" data-a="swap" ${S.me.swapped?'disabled':''}>${S.me.swapped?'Schon getauscht':'Einmal tauschen'}</button></div>
 <button class="red" data-a="acc">Erwischt! Ich habe einen Verdacht</button>
-<div class="bust"><strong>${S.photos} ${S.photos===1?'Foto':'Fotos'} im Kasten, ${b.length} aufgeflogen</strong>${b.slice(-4).reverse().map(m=>`<span>${esc(nm(m.by))} hat ${m.on===S.me.id?'dich':esc(nm(m.on))} erwischt.</span>`).join('')}</div>
+<div class="bust"><strong>${S.photos} ${S.photos===1?'Foto':'Fotos'} im Kasten, ${b.length} aufgeflogen</strong>${line.length?`<span>${line.length===1?'Ein Foto wartet':line.length+' Fotos warten'} auf Netz und ${line.length===1?'wird':'werden'} nachgeschickt.</span>`:''}${b.slice(-4).reverse().map(m=>`<span>${esc(nm(m.by))} hat ${m.on===S.me.id?'dich':esc(nm(m.on))} erwischt.</span>`).join('')}</div>
 <div class="row">${S.me.host?'<button class="q g" data-a="ask">Party beenden und enthüllen</button>':''}<button class="t" data-a="rules">Regeln</button></div>`},
 invite:()=>`<div class="top"><h1>Noch jemand?</h1>${back()}</div><div class="lob"><p>Nachzügler können jederzeit einsteigen.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>`,
 rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div>
@@ -194,7 +209,7 @@ const makePdf=async step=>{const ps=pagesOf().filter(p=>p.k!=='p'||!p.f.off),c=d
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3800)};
 const OK={lobby:['lobby'],play:['home','invite','rules','ask','shot','acc','what','hit'],show:['show','wait'],done:['done','ask2','album','show']};
 const base=()=>!S?'start':{lobby:'lobby',play:'home',show:S.me.host?'show':'wait',done:'done'}[S.phase];
-const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0,r:false};
+const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join','choose'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0,r:false};
  document.body.className=V.n==='show'?'show':V.n==='hit'&&V.ok?'alarm':'';app.className=V.n;app.innerHTML=VIEWS[V.n]();if(V.n==='album')paint();if(V.n==='home')arm()};
 const go=(n,o)=>{V={n,...o};render();scrollTo(0,0)};
 let held=false;
@@ -209,7 +224,8 @@ create:async()=>{if(!D.me.trim())return toast('Wie heißt du?'),$('#mename').foc
 enter:async()=>{if(D.code.trim().length!==6)return toast('Der Code hat sechs Zeichen.');if(!D.me.trim())return toast('Wie heißt du?');await enter(await rpc('join_party',{p_code:D.code,p_player:D.me}));history.replaceState(null,'',location.pathname)},
 begin:async()=>{await my('start_party');await pull();go('home')},
 swap:async()=>{await my('swap_mission');await pull();render();toast('Neuer Auftrag liegt bereit.')},
-keep:async v=>{toast('Foto wird gesichert.');await foto('upload&auftrag='+(v?1:0),pend.b);URL.revokeObjectURL(pend.u);pend=null;await pull();go('home');toast('Foto im Kasten.')},
+keep:async v=>{toast('Foto wird gesichert.');await queue({id:Date.now()+'-'+Math.random().toString(36).slice(2),t:T,at:Date.now(),m:v?S.mission:null,b:pend.b});URL.revokeObjectURL(pend.u);pend=null;
+ try{await flush();go('home');toast('Foto im Kasten.')}catch{go('home');toast('Kein Netz. Das Foto ist gesichert und wird nachgeschickt.')}},
 again:()=>{URL.revokeObjectURL(pend.u);pend=null;go('home')},
 on:async on=>go('what',{on,o:await my('suspect',{p_target:on})}),
 guess:async v=>{const{on,o}=V,ok=await my('accuse',{p_target:on,p_text:o[v]});await pull();go('hit',{ok,on,t:o[v]})},
@@ -221,7 +237,7 @@ done:async()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=
 fs:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Vollbild geht hier nicht.')),
 off:async v=>{const s=S.slides.find(s=>s.photo===v);await my('hide_photo',{p_photo:v,p_hidden:!s.hidden});await pull();paint()},
 pdf:async()=>{const b=$('#pdf'),t=b.textContent;b.disabled=true;try{const data=await makePdf((i,n)=>b.textContent=`Seite ${i} von ${n}`),a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=(S.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Foto-Party')+'-Album.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}finally{b.disabled=false;b.textContent=t}},
-del:async()=>{if(S.me.host)await foto('delete');Object.values(url).forEach(u=>URL.revokeObjectURL(u));url={};store(null);S=null;go('start')}};
+del:async()=>{if(S.me.host)await foto('delete');Object.values(url).forEach(u=>URL.revokeObjectURL(u));url={};line=[];await disk(s=>s.clear());store(null);note('stand');S=null;go('start')}};
 const oops=x=>{if(x instanceof Refused){toast(x.message);if(/nicht angemeldet/.test(x.message)){store(null);S=null;go('start')}}else{console.warn(x);toast(x.message==='offline'?'Keine Verbindung. Versuch es gleich noch einmal.':'Das hat nicht geklappt. Versuch es noch einmal.')}};
 const run=async(k,v)=>{if(busy)return;busy=true;app.setAttribute('aria-busy','true');try{await A[k](v)}catch(x){oops(x)}finally{busy=false;app.removeAttribute('aria-busy')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||busy)return;$('#toast').hidden=true;run(b.dataset.a,b.dataset.v)});
@@ -230,14 +246,16 @@ document.addEventListener('input',e=>{const k=e.target.dataset.d;if(k)D[k]=e.tar
 document.addEventListener('change',async e=>{if(e.target.id!=='shot'||!e.target.files[0])return;try{const b=await shrink(e.target.files[0]);pend={b,u:URL.createObjectURL(b)};go('shot')}catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein anderes.')}});
 document.addEventListener('keydown',e=>{if(V.n!=='show'||busy)return;if(e.key==='ArrowRight')run('next');if(e.key==='ArrowLeft')run('prev')});
 /* Alle drei Sekunden nachsehen, ob sich etwas getan hat. In der Rangliste reicht ein ruhigerer Takt. */
-const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&V.n!=='show')try{const old=S,was=S?.phase,me=S?.me.id,n=S?.busts.length||0,ch=await pull();if(off){off=false;$('#toast').hidden=true}
+const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&V.n!=='show')try{const old=S,was=S?.phase,me=S?.me.id,n=S?.busts.length||0,ch=await pull(),had=line.length;await flush();if(had&&V.n==='home'&&!held)render();if(off){off=false;$('#toast').hidden=true}
   if(ch&&!busy){if(was!==S.phase&&V.n==='shot'&&S.phase!=='play'){pend=null;toast('Die Party ist gerade zu Ende gegangen.')}
    if(was!==S.phase||['lobby','home','done'].includes(V.n)&&!held)render();
    const b=S.busts.length>n&&S.busts.find(b=>b.on===me&&!old.busts.some(o=>o.on===b.on&&o.text===b.text));if(b){navigator.vibrate?.(200);toast(`${nm(b.by)} hat dich erwischt! Du hast einen neuen Auftrag.`)}}
  }catch(x){if(x instanceof Refused)oops(x);else if(!off){off=true;toast('Keine Verbindung. Ich versuche es weiter.')}}
  setTimeout(tick,S?.phase==='done'?15000:3000)};
-(async()=>{try{T=localStorage.getItem('gast')}catch{}const c=new URLSearchParams(location.search).get('p');
- if(T)try{await pull();if(S.slides)await photos()}catch(x){oops(x);if(T&&!S){app.innerHTML='<div class="full"><h2>Keine Verbindung</h2><p>Deine Party ist noch da. Lade die Seite neu, sobald du Netz hast.</p></div>';return}}
- if(!S&&c){D.code=c.toUpperCase().slice(0,6);V={n:'join'}}else V={n:base()};render();tick()})();
+(async()=>{let old=null;try{T=localStorage.getItem('gast');old=JSON.parse(localStorage.getItem('stand'))}catch{}const c=new URLSearchParams(location.search).get('p');
+ if(T){await openLine();try{await pull();if(S.slides)await photos()}catch(x){if(x instanceof Refused)oops(x);else if(old){S=old;off=true;toast('Keine Verbindung. Dein Spielstand ist noch da.')}
+  else{app.innerHTML='<div class="full"><h2>Keine Verbindung</h2><p>Deine Party ist noch da. Lade die Seite neu, sobald du Netz hast.</p></div>';return}}}else openLine();
+ if(!S&&c){D.code=c.toUpperCase().slice(0,6);V={n:/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'choose':'join'}}else V={n:base()};render();tick()})();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script></body></html>
