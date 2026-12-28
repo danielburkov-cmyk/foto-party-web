@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Foto-Party</title>
+<meta name="description" content="Partyspiel mit geheimen Fotoaufträgen. Jeder spielt mit dem eigenen Handy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd42a,#2a1030);--ink:light-dark(#2a1030,#ffe9a3);--card:light-dark(#fff3bf,#431f4b);--red:#d92a1a;--soft:light-dark(#f2bd00,#5a2d63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 clamp(32px,8vw,52px)/1.05 'Bowlby One',Impact,sans-serif;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:24px}p{margin:0;max-width:62ch}
+main{min-height:100%;max-width:1040px;margin:auto;padding:20px max(16px,4vw) 32px;display:flex;flex-direction:column;gap:20px}
+button,.file{font:800 17px/1.2 Figtree,system-ui,sans-serif;min-height:52px;padding:12px 20px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button.q{background:var(--card);color:var(--ink)}button.red{background:var(--red);color:#fff}
+button.t{background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;padding-inline:6px;min-height:44px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--red);outline-offset:3px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>.g{flex:1 1 200px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+input[type=text]{font:600 17px Figtree,system-ui,sans-serif;min-height:52px;width:100%;padding:10px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink)}
+input::placeholder{color:inherit;opacity:.65}
+label.l,legend{font-weight:800;display:block;margin-bottom:6px;padding:0}fieldset{border:0;margin:0;padding:0}
+.small{font-size:15px}
+/* Start */
+.hero{flex:1;display:grid;gap:20px;align-items:center}.hero svg{width:100%;max-height:52vh}
+.hero div{display:grid;gap:16px;justify-items:start}
+@media(min-width:760px){.hero{grid-template-columns:1fr 1.1fr}.hero svg{max-height:70vh}}
+.lid{animation:b 5s infinite;transform-origin:300px 262px}@keyframes b{0%,92%,100%{transform:scaleY(0)}95%,97%{transform:scaleY(1)}}
+/* Setup */
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.pick label{position:relative;display:grid;place-items:center;min-height:56px;padding:8px;border-radius:14px;background:var(--card);font-weight:800;cursor:pointer}
+.pick input{position:absolute;opacity:0}.pick label:has(:checked){background:var(--ink);color:var(--bg)}.pick label:has(:focus-visible){outline:3px solid var(--red);outline-offset:3px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:10px 0 0;padding:0}
+.tags li{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:14px;padding-left:12px;font-weight:600}
+.tags button{background:none;color:inherit;min-height:44px;min-width:44px;padding:0;font-size:20px}
+/* Spieler */
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px}
+.ppl button{flex-direction:column;background:var(--card);color:var(--ink);padding:10px 8px 14px;gap:4px;justify-content:flex-end;overflow-wrap:anywhere}
+.ppl svg{width:100%;max-width:120px;height:104px}
+.bust{background:var(--card);border-radius:14px;padding:12px 16px;display:grid;gap:4px}
+/* Geheim */
+.pad{flex:1;min-height:300px;width:100%;border-radius:24px;background:var(--ink);color:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.pad b{font:400 clamp(24px,6vw,38px)/1.15 'Bowlby One',Impact,sans-serif;max-width:22ch;text-wrap:balance}
+.pad.on{background:var(--card);color:var(--ink)}.pad svg{width:130px;height:110px}
+.shot{width:100%;max-height:56vh;object-fit:contain;border-radius:8px;background:#2a1030}
+.opts{display:grid;gap:10px}.opts button{justify-content:flex-start;text-align:left;font-weight:600;background:var(--card);color:var(--ink);min-height:60px}
+.full{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;gap:18px}
+.full svg{width:180px;height:160px}.full h1{font-size:clamp(40px,12vw,84px)}
+body.alarm{background:var(--red);color:#fff}body.alarm main{--ink:#fff;--bg:#a51b0e;--card:#b72012}
+/* Show */
+body.show{background:#2a1030;color:#ffe9a3}body.show main{--ink:#ffd42a;--bg:#2a1030;--card:#431f4b;max-width:1500px;height:100%}
+.stage{flex:1;display:grid;gap:20px;align-items:center;min-height:0}
+.print{position:relative;justify-self:center;background:#fff;padding:12px 12px 40px;border-radius:4px;transform:rotate(-1.2deg);cursor:pointer;max-width:100%}
+.print img{display:block;max-width:100%;max-height:48vh}
+.stamp{position:absolute;right:4%;bottom:14%;font:400 clamp(22px,5vw,46px)/1 'Bowlby One',Impact,sans-serif;padding:.35em .5em;border-radius:8px;transform:rotate(-9deg);background:#ffd42a;color:#2a1030;animation:st .3s ease-out}
+.stamp.r{background:var(--red);color:#fff}@keyframes st{from{transform:rotate(-9deg) scale(2.2);opacity:0}}
+.say{display:grid;gap:10px;align-content:center;min-height:190px}.say .who{display:flex;align-items:center;gap:12px}.say .who svg{width:76px;height:72px;flex:none}
+@media(min-width:860px){.stage{grid-template-columns:1.6fr 1fr}.print img{max-height:calc(100vh - 280px)}}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:14px}.rank li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.rank svg{width:64px;height:60px;grid-row:1/3}.rank strong{font-size:19px}.rank .n{font:400 28px/1 'Bowlby One',Impact,sans-serif}
+.rank .bar{grid-column:2/4;height:12px;border-radius:6px;background:var(--soft)}.rank .bar i{display:block;height:100%;border-radius:6px;background:var(--ink)}.rank li:first-child .bar i{background:var(--red)}
+.rank small{font-size:15px;grid-column:2/4}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}.pages figure{margin:0;display:grid;gap:4px;justify-items:center}.pages canvas{width:100%;aspect-ratio:1;display:block}.pages .off canvas{opacity:.25}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;margin:auto;max-width:460px;background:#2a1030;color:#ffe9a3;border:2px solid #ffd42a;border-radius:14px;padding:14px 18px;font-weight:600;text-align:center;z-index:5}#toast[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.code{font:400 clamp(44px,15vw,84px)/1 'Bowlby One',Impact,sans-serif;letter-spacing:.04em}
+.qr{background:#fff;padding:14px;border-radius:14px;width:min(240px,70vw)}.qr svg{display:block;width:100%;height:auto}
+.lob{display:grid;gap:20px;justify-items:center;text-align:center}.ppl div{background:var(--card);border-radius:14px;padding:10px 8px 14px;display:grid;justify-items:center;font-weight:800;overflow-wrap:anywhere}
+.home .pad{min-height:240px;flex:0 1 320px}#cd{text-transform:uppercase}
+</style></head><body>
+<main id="app"></main><div id="toast" role="status" hidden></div>
+<script src="qrcode.js"></script>
+<script>
+{
+/* Öffentliche Zugangsdaten. Alles Geheime prüft die Datenbank über das Gast-Token. */
+const API='https://ukysgozniffjecufqidf.supabase.co',KEY='sb_publishable_wg0aRE8gsUuwFKQgS2n6RQ_AT6bUu1o';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PACKS=['Geburtstag','Hochzeit','JGA','Firmenfeier'];
+/* ---------- Zeichnungen ---------- */
+const SK=['#f3c6a0','#8d5534','#e2a878','#fbd9bd','#b97a50','#5d3522'],HR=['#5b2a14','#1d1220','#1d1220','#e9b93c','#c9c4cc','#a63a1b'],SH=['#d92a1a','#1c6fd1','#0f8a7a','#ff8bb0','#7a3fb0','#f28a1a'];
+const hair=i=>['<path d="M22 52Q18 14 50 12Q82 14 78 52Q72 30 50 30Q28 30 22 52Z"/>','<path d="M20 46Q22 10 50 12Q78 10 80 46Q74 34 62 30L30 30Q24 36 20 46Z"/>','<path d="M18 78Q10 12 50 10Q90 12 82 78L74 78Q80 40 62 28Q40 40 26 38Q24 60 26 78Z"/>','<path d="M22 46Q24 22 34 24Q34 8 50 14Q66 6 68 22Q78 22 78 46Q68 32 50 32Q32 32 22 46Z"/>','<circle cx="50" cy="12" r="11"/><path d="M21 50Q20 14 50 16Q80 14 79 50Q70 28 50 28Q30 28 21 50Z"/>','<path d="M22 50Q14 20 36 18L42 8L52 16L64 8L66 20Q86 22 78 50Q72 32 50 32Q30 32 22 50Z"/>'][i%6];
+const person=(i,o={})=>{const s=SK[i%6],h=HR[i%6],c=SH[(i+(i/6|0))%6],arm=o.up?`<path d="M20 104Q-6 84 4 44M80 104Q106 84 96 44" stroke="${c}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="4" cy="38" r="9" fill="${s}"/><circle cx="96" cy="38" r="9" fill="${s}"/>`:o.spoon?`<path d="M80 108Q104 100 70 80" stroke="${c}" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M66 92L60 74" stroke="#9aa3ad" stroke-width="4"/><ellipse cx="58" cy="69" rx="6" ry="9" fill="#cfd6dd" transform="rotate(-18 58 69)"/><circle cx="68" cy="84" r="9" fill="${s}"/>`:'';
+return `<path d="M8 150Q8 94 50 92Q92 94 92 150Z" fill="${c}"/><path d="M60 93Q92 96 92 150H70Z" fill="#000" opacity=".14"/><path d="M41 76H59V96Q50 104 41 96Z" fill="${s}"/><path d="M41 82Q50 90 59 82V76H41Z" fill="#000" opacity=".16"/><ellipse cx="50" cy="52" rx="27" ry="32" fill="${s}"/><g fill="${h}">${hair(i)}</g>`+(o.spy?'<path d="M25 46H75V52Q73 64 62 64Q53 64 51 54H49Q47 64 38 64Q27 64 25 52Z" fill="#17081b"/><path d="M31 50L38 50L33 58ZM56 50L63 50L58 58Z" fill="#fff" opacity=".5"/>':`<path d="M34 50Q39 44 44 50M56 50Q61 44 66 50" stroke="#17081b" stroke-width="3" fill="none" stroke-linecap="round"/>`)+(o.spy?'<path d="M43 73Q52 77 58 71" stroke="#17081b" stroke-width="2.6" fill="none" stroke-linecap="round"/>':'<path d="M37 64Q50 84 63 64Z" fill="#7a1420"/><path d="M39 65H61L59 69H41Z" fill="#fff"/>')+arm};
+const face=i=>`<svg viewBox="0 0 100 112" aria-hidden="true">${person(i,{spy:1})}</svg>`;
+const camera=`<svg viewBox="0 0 600 480" role="img" aria-label="Einwegkamera, aus deren Linse ein Auge schaut"><ellipse cx="310" cy="438" rx="250" ry="20" fill="#2a1030" opacity=".25"/>
+<g transform="rotate(-5 300 260)"><rect x="60" y="110" width="480" height="300" rx="34" fill="#d92a1a"/><path d="M60 330H540V376Q540 410 506 410H94Q60 410 60 376Z" fill="#a51b0e"/><path d="M60 236H540V292H60Z" fill="#fff3bf"/><path d="M94 110H506Q540 110 540 144V150H60V144Q60 110 94 110Z" fill="#f0584a"/>
+<rect x="96" y="84" width="74" height="28" rx="10" fill="#2a1030"/><path d="M430 92h70v20h-70z" fill="#2a1030"/><path d="M438 92v20M448 92v20M458 92v20M468 92v20M478 92v20M488 92v20" stroke="#6b4372" stroke-width="3"/>
+<rect x="400" y="138" width="112" height="68" rx="12" fill="#2a1030"/><rect x="410" y="148" width="92" height="48" rx="6" fill="#fffbe6"/><path d="M418 148L432 196M436 148L450 196M454 148L468 196M472 148L486 196" stroke="#e3d9a8" stroke-width="4"/>
+<rect x="250" y="130" width="100" height="36" rx="8" fill="#2a1030"/><rect x="262" y="138" width="76" height="20" rx="4" fill="#8fd0e8"/><path d="M270 138h22l-14 20h-8z" fill="#fff" opacity=".6"/>
+<text x="76" y="272" font-family="Bowlby One,Impact,sans-serif" font-size="22" fill="#2a1030">Geheim</text><text x="417" y="272" font-family="Bowlby One,Impact,sans-serif" font-size="20" fill="#2a1030">27 Bilder</text>
+<circle cx="300" cy="282" r="106" fill="#2a1030"/><circle cx="300" cy="282" r="88" fill="#4a2752"/><path d="M212 282a88 88 0 0 1 176 0" fill="#5f3868"/><circle cx="300" cy="282" r="72" fill="#fffdf2"/><circle cx="318" cy="288" r="40" fill="#0f8a7a"/><circle cx="322" cy="290" r="21" fill="#17081b"/><circle cx="332" cy="277" r="8" fill="#fff"/><path d="M228 282a72 72 0 0 1 144 0Q300 226 228 282Z" fill="#f3c6a0"/><g class="lid"><path d="M228 262a72 92 0 0 0 144 0Z" fill="#f3c6a0"/><path d="M228 262a72 72 0 0 1 144 0Z" fill="#f3c6a0"/></g></g></svg>`;
+
+/* ---------- Verbindung ---------- */
+class Refused extends Error{}
+const call=async(path,o)=>{let r;try{r=await fetch(API+path,{method:'POST',signal:AbortSignal.timeout(o.wait||15000),...o})}catch{throw Error('offline')}
+  const d=r.status===204?null:await r.json().catch(()=>null);if(r.ok)return d;const m=d?.code==='P0001'?d.message:r.status<500&&d?.error;throw m?new Refused(m):Error('server')};
+const rpc=(f,a)=>call('/rest/v1/rpc/'+f,{headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(a)});
+const my=(f,a)=>rpc(f,{p_token:T,...a});
+const foto=(q,body)=>call('/functions/v1/fotos?a='+q,{headers:{apikey:KEY,'x-gast':T,...(body?{'Content-Type':'image/jpeg'}:{})},body,wait:60000});
+
+let T=null,S=null,V={n:'start'},D={name:'',pack:'Geburtstag',me:'',code:'',custom:[],cin:''},pend=null,busy=false,off=false,url={};
+const store=t=>{T=t;try{t?localStorage.setItem('gast',t):localStorage.removeItem('gast')}catch{}};
+const pl=id=>S.players.find(p=>p.id===id)||{name:'Gast',face:0},ix=id=>pl(id).face,nm=id=>pl(id).name;
+const load=src=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=src});
+const blobOf=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Bild')),'image/jpeg',q));
+const shrink=async f=>{const u=URL.createObjectURL(f);try{const i=await load(u),k=Math.min(1,2433/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);let b=await blobOf(c,.86);if(b.size>4e6)b=await blobOf(c,.6);return b}finally{URL.revokeObjectURL(u)}};
+const pull=async()=>{const n=await my('party_state');const ch=JSON.stringify(n)!==JSON.stringify(S);S=n;return ch};
+const photos=async()=>{const want=S.slides.filter(s=>s.photo&&!url[s.photo]);if(!want.length)return;const u=await foto('urls');await Promise.all(want.map(async s=>{if(u[s.photo])try{url[s.photo]=URL.createObjectURL(await(await fetch(u[s.photo])).blob())}catch{}}))};
+
+/* ---------- Ansichten ---------- */
+const back=(t='Zurück')=>`<button class="t" data-a="home">${t}</button>`;
+const link=()=>location.origin+location.pathname+'?p='+S.code;
+const qr=()=>{const q=qrcode(0,'M');q.addData(link());q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})};
+const field=(id,k,l,ph,max,x='')=>`<div><label class="l" for="${id}">${l}</label><input type="text" id="${id}" data-d="${k}" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(D[k])}" ${x}></div>`;
+const crowd=()=>`<div class="ppl">${S.players.map(p=>`<div>${face(p.face)}${esc(p.name)}</div>`).join('')}</div>`;
+const VIEWS={
+start:()=>`<section class="hero">${camera}<div><h1>Foto-Party</h1><p>Jeder bekommt geheime Fotoaufträge aufs eigene Handy. Wer beim Erfüllen auffällt, fliegt auf. Am Ende zeigt die Show, wer was im Schilde führte.</p><button data-a="setup">Party starten</button><button class="q" data-a="join">Party beitreten</button></div></section>`,
+setup:()=>`<div class="top"><h1>Neue Party</h1><button class="t" data-a="start">Abbrechen</button></div>
+${field('pname','name','Wie heißt die Party?','Lenas Geburtstag',40)}${field('mename','me','Und wie heißt du?','Dein Name',18)}
+<fieldset><legend>Welche Aufträge passen?</legend><div class="pick">${PACKS.map(k=>`<label><input type="radio" name="pack" id="pack-${k}" value="${k}" ${D.pack===k?'checked':''}>${k}</label>`).join('')}</div></fieldset>
+<form data-f="custom"><label class="l" for="cin">Eigene Aufträge mit Insidern, wenn du magst</label><div class="row"><div class="g"><input type="text" id="cin" data-d="cin" maxlength="110" autocomplete="off" placeholder="Fotografiere Papa am Grill" value="${esc(D.cin)}"></div><button class="q">Hinzufügen</button></div>
+<ul class="tags">${D.custom.map((p,i)=>`<li>${esc(p)}<button type="button" data-a="rmc" data-v="${i}" aria-label="Auftrag entfernen">×</button></li>`).join('')}</ul></form>
+<button data-a="create">Party anlegen</button>`,
+join:()=>`<div class="top"><h1>Mitspielen</h1><button class="t" data-a="start">Abbrechen</button></div><form data-f="join" style="display:grid;gap:20px">${field('cd','code','Code der Party','ABC234',6,'autocapitalize="characters"')}${field('mename','me','Wie heißt du?','Dein Name',18)}<button>Beitreten</button></form>`,
+lobby:()=>`<div class="top"><h1>${esc(S.name)}</h1></div><div class="lob"><p>Scannt den Code mit der Kamera oder gebt ihn von Hand ein.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>
+${crowd()}${S.me.host?`<button data-a="begin" ${S.players.length<3?'disabled':''}>${S.players.length<3?'Warten auf mindestens drei Leute':`Mit ${S.players.length} Leuten loslegen`}</button>`:'<p>Du bist dabei. Gleich geht es los.</p>'}`,
+home:()=>{const b=S.busts;return `<div class="top"><h2>${esc(S.name)}</h2><button class="t" data-a="invite">Code ${esc(S.code)}</button></div>
+<button class="pad" id="pad" aria-label="Gedrückt halten, um den Auftrag zu lesen">${face(ix(S.me.id))}<b>${esc(S.me.name)}, dein Auftrag</b><span>Gedrückt halten. Loslassen versteckt ihn sofort.</span></button>
+<div class="row"><label class="file g">Foto aufnehmen<input type="file" id="shot" accept="image/*"></label><button class="q" data-a="swap" ${S.me.swapped?'disabled':''}>${S.me.swapped?'Schon getauscht':'Einmal tauschen'}</button></div>
+<button class="red" data-a="acc">Erwischt! Ich habe einen Verdacht</button>
+<div class="bust"><strong>${S.photos} ${S.photos===1?'Foto':'Fotos'} im Kasten, ${b.length} aufgeflogen</strong>${b.slice(-4).reverse().map(m=>`<span>${esc(nm(m.by))} hat ${m.on===S.me.id?'dich':esc(nm(m.on))} erwischt.</span>`).join('')}</div>
+<div class="row">${S.me.host?'<button class="q g" data-a="ask">Party beenden und enthüllen</button>':''}<button class="t" data-a="rules">Regeln</button></div>`},
+invite:()=>`<div class="top"><h1>Noch jemand?</h1>${back()}</div><div class="lob"><p>Nachzügler können jederzeit einsteigen.</p><div class="qr">${qr()}</div><div class="code">${esc(S.code)}</div></div>`,
+rules:()=>`<div class="top"><h1>Regeln</h1>${back()}</div>
+<ul class="rank">${[['+3','Auftrag fotografiert, niemand merkt es'],['+1','Auftrag fotografiert, aber aufgeflogen'],['+2','Du erwischst jemanden bei seinem Auftrag'],['−1','Falscher Verdacht']].map(r=>`<li><span class="n">${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>
+<p>Auch ein altes Foto kann noch auffliegen, bis die Party endet. Mit Tarnfotos lenkst du ab: Sie bringen keine Punkte, aber niemand weiß, welches Foto echt war.</p>`,
+ask:()=>`<div class="full">${face(1)}<h2>Alle vor den Bildschirm?</h2><p>Danach sind keine Fotos und kein Verdacht mehr möglich. Die Show läuft auf diesem Gerät.</p><button class="red" data-a="show">Enthüllung starten</button>${back('Weiterspielen')}</div>`,
+shot:()=>`<div class="top"><h2>Was ist das für ein Foto?</h2></div><img class="shot" src="${pend.u}" alt="Dein Foto"><div class="row"><button class="g" data-a="keep" data-v="1">Das war mein Auftrag</button><button class="q g" data-a="keep" data-v="">Nur Tarnung</button></div><button class="t" data-a="again">Verwerfen</button>`,
+acc:()=>`<div class="top"><h1>Wen hast du erwischt?</h1>${back()}</div><div class="ppl">${S.players.filter(p=>p.id!==S.me.id).map(p=>`<button data-a="on" data-v="${p.id}">${face(p.face)}${esc(p.name)}</button>`).join('')}</div>`,
+what:()=>V.o.length?`<div class="top"><h1>Was hatte ${esc(nm(V.on))} vor?</h1>${back()}</div><p>Richtig bringt dir 2 Punkte, falsch kostet 1. Du hast einen Versuch.</p><div class="opts">${V.o.map((o,i)=>`<button data-a="guess" data-v="${i}">${esc(o)}</button>`).join('')}</div>`:`<div class="full">${face(ix(V.on))}<h2>Kein Versuch mehr</h2><p>Du hattest deinen Versuch bei ${esc(nm(V.on))}. Warte, bis es einen neuen Auftrag gibt.</p>${back()}</div>`,
+hit:()=>`<div class="full">${face(ix(V.on))}<h1>${V.ok?'Erwischt!':'Fehlalarm'}</h1><p>${V.ok?`${esc(nm(V.on))} ist aufgeflogen. Der Auftrag war: ${esc(V.t)}`:`${esc(nm(V.on))} hatte etwas anderes vor. Das kostet dich einen Punkt.`}</p><button data-a="home">Weiterfeiern</button></div>`,
+wait:()=>`<div class="full">${face(ix(S.me.id))}<h1>Handy weg!</h1><p>Die Enthüllung läuft bei ${esc(S.players.find(p=>p.host).name)}. Danach siehst du hier die Rangliste und das Album.</p></div>`,
+show:()=>{const a=S.slides;if(!a.length)return `<div class="full"><h1>Keine Fotos</h1><button data-a="done">Zur Rangliste</button></div>`;const s=a[V.i],r=V.r,by=s.by;
+ return `<div class="top"><strong>${V.i+1} von ${a.length}</strong><div class="row">${document.fullscreenEnabled?'<button class="t" data-a="fs">Vollbild</button>':''}<button class="t" data-a="done">Zur Rangliste</button></div></div>
+<div class="stage">${s.photo?`<div class="print" data-a="next"><img src="${url[s.photo]||''}" alt="Partyfoto ${V.i+1}">${r?`<span class="stamp ${by?'r':''}">${!s.text?'Tarnung':by?'Aufgeflogen':'Unentdeckt'}</span>`:''}</div>`:`<div class="full">${r?face(ix(s.player)):''}<h1>${r?'Aufgeflogen':'Kein Foto'}</h1></div>`}
+<div class="say" aria-live="polite">${!r?`<h1>${s.photo?'Wer war das?':'Wer flog vor dem Foto auf?'}</h1><p>Ratet laut, dann auflösen.</p>`:`<div class="who">${face(ix(s.player))}<h1>${esc(nm(s.player))}</h1></div><p>${s.text?'Auftrag: '+esc(s.text):'Ein Tarnfoto. Dahinter steckte gar nichts.'}</p>${by?`<p><strong>Erwischt von ${esc(nm(by))}.</strong></p>`:s.text?'<p><strong>Niemand hat es gemerkt.</strong></p>':''}`}</div></div>
+<div class="row"><button class="q" data-a="prev" ${V.i||r?'':'disabled'}>Zurück</button><button class="g" data-a="next">${r?(V.i+1<a.length?'Nächstes':'Zur Rangliste'):'Auflösen'}</button></div>`},
+done:()=>{const r=S.scores,mx=Math.max(1,r[0].points),w=r.filter(x=>x.points===r[0].points);
+ return `<div class="top"><h1>${w.length>1?'Unentschieden: '+w.map(x=>esc(nm(x.player))).join(' und '):esc(nm(r[0].player))+' gewinnt'}</h1></div><ol class="rank">${r.map(x=>`<li>${face(ix(x.player))}<strong>${esc(nm(x.player))}</strong><span class="n">${x.points}</span><div class="bar"><i style="width:${Math.max(0,x.points)/mx*100}%"></i></div><small>${[[x.clean,'unentdeckt'],[x.caught,'mit Foto aufgeflogen'],[x.hits,'andere erwischt'],[x.misses,'Fehlalarm']].filter(q=>q[0]).map(q=>q.join(' ')).join(', ')||'Diesmal ganz unauffällig'}</small></li>`).join('')}</ol>
+${S.open.length?`<div class="bust"><strong>Diese Aufträge blieben offen</strong>${S.open.map(m=>`<span>${esc(nm(m.player))}: ${esc(m.text)}</span>`).join('')}</div>`:''}
+<div class="row"><button class="g" data-a="album">Album ansehen</button>${S.me.host?'<button class="q" data-a="replay">Show wiederholen</button>':''}<button class="t" data-a="ask2">${S.me.host?'Party löschen':'Party verlassen'}</button></div>`},
+ask2:()=>`<div class="full"><h2>${S.me.host?'Party für alle löschen?':'Party verlassen?'}</h2><p>${S.me.host?'Alle Fotos verschwinden für alle Gäste. Sichert vorher euer Album.':'Du kommst danach nicht mehr an dieses Album.'}</p><button class="red" data-a="del">${S.me.host?'Alles löschen':'Verlassen'}</button><button class="t" data-a="home">Zurück</button></div>`,
+album:()=>`<div class="top"><h1>Euer Album</h1>${back()}</div><p>Zu jedem Foto steht dabei, wer es gemacht hat, warum, und ob jemand etwas gemerkt hat. Eigene Fotos kannst du herausnehmen.</p>
+<div class="row"><button data-a="pdf" id="pdf">Album als PDF sichern</button></div><p class="small">Quadratisch, 20 x 20 cm plus 3 mm Beschnitt. Fragt vor dem Drucken nach den Vorgaben eurer Druckerei.</p><div class="pages" id="pages"></div>`};
+
+/* ---------- Album ---------- */
+const DISP='"Bowlby One",Impact,sans-serif',TXT='Figtree,system-ui,sans-serif';
+const wrap=(g,t,x,y,w,lh)=>{let l='';for(const s of t.split(' ')){if(l&&g.measureText(l+' '+s).width>w){g.fillText(l,x,y);y+=lh;l=s}else l=l?l+' '+s:s}g.fillText(l,x,y);return y+lh};
+const cover=(g,i,x,y,w,h)=>{const k=Math.max(w/i.naturalWidth,h/i.naturalHeight),a=w/k,b=h/k;g.drawImage(i,(i.naturalWidth-a)/2,(i.naturalHeight-b)/2,a,b,x,y,w,h)};
+const fit=(g,t,px,w,f)=>{do g.font=`400 ${px}px ${f}`;while(g.measureText(t).width>w&&(px-=2)>14);return px};
+const pagesOf=()=>{const a=S.slides.filter(s=>s.photo&&url[s.photo]).map(s=>({id:s.photo,p:s.player,off:s.hidden,m:s.text,by:s.by})),b=S.slides.filter(s=>!s.photo);return[{k:'c',f:a.find(f=>!f.off)},...a.map(f=>({k:'p',f})),...(b.length?[{k:'b',b}]:[]),{k:'r'}]};
+/* gezeichnet in einem Raster von 1000 Einheiten pro Seite */
+const draw=async(c,pg,W)=>{c.width=c.height=W;const g=c.getContext('2d'),B='#2a1030',Y='#ffd42a';g.scale(W/1000,W/1000);g.textBaseline='alphabetic';
+ const bgc=x=>{g.fillStyle=x;g.fillRect(0,0,1000,1000)};
+ if(pg.k==='c'){bgc(Y);if(pg.f)cover(g,await load(url[pg.f.id]),0,0,1000,640);g.fillStyle=B;fit(g,S.name,96,860,DISP);g.fillText(S.name,70,790);g.font=`600 34px ${TXT}`;g.fillText('Das Album der geheimen Aufträge',70,855);g.fillText(`${S.players.length} Gäste, ${S.photos} Fotos`,70,905)}
+ if(pg.k==='p'){const f=pg.f,m=f.m,by=f.by;bgc('#fff');const i=await load(url[f.id]),p=i.naturalHeight>i.naturalWidth*1.1;
+  if(p)cover(g,i,0,0,560,1000);else cover(g,i,0,0,1000,650);
+  const x=p?610:70,w=p?330:860;let y=p?300:735;g.fillStyle=B;const n=nm(f.p);fit(g,n,58,p?w:520,DISP);g.fillText(n,x,y);
+  const st=!m?'Tarnung':by?'Aufgeflogen':'Unentdeckt';g.font=`400 30px ${DISP}`;const sw=g.measureText(st).width+36,sx=p?x:930-sw,sy=p?180:688;g.fillStyle=by?'#d92a1a':Y;g.fillRect(sx,sy,sw,56);g.fillStyle=by?'#fff':B;g.fillText(st,sx+18,sy+39);
+  g.fillStyle=B;g.font=`400 32px ${TXT}`;y=wrap(g,m||'Ein Tarnfoto. Dahinter steckte gar nichts.',x,y+58,w,43);if(m){g.font=`800 28px ${TXT}`;wrap(g,by?`Erwischt von ${nm(by)}`:'Niemand hat es gemerkt',x,y+10,w,38)}}
+ if(pg.k==='b'){bgc('#d92a1a');g.fillStyle='#fff';g.font=`400 60px ${DISP}`;let y=wrap(g,'Vor dem Foto aufgeflogen',70,140,860,66)+20;for(const m of pg.b.slice(0,6)){g.font=`800 32px ${TXT}`;y=wrap(g,`${nm(m.player)}, erwischt von ${nm(m.by)}`,70,y,860,42);g.font=`400 29px ${TXT}`;y=wrap(g,m.text,70,y,860,38)+22}}
+ if(pg.k==='r'){bgc(B);g.fillStyle=Y;g.font=`400 60px ${DISP}`;g.fillText('Rangliste',70,140);const r=S.scores,mx=Math.max(1,r[0].points),h=Math.min(130,780/r.length);r.forEach((x,i)=>{const y=190+i*h;g.fillStyle='#5a2d63';g.fillRect(70,y+h*.5,860,h*.2);g.fillStyle=i?Y:'#f0584a';g.fillRect(70,y+h*.5,860*Math.max(0,x.points)/mx,h*.2);g.fillStyle='#ffe9a3';g.font=`800 ${h*.3}px ${TXT}`;g.fillText(nm(x.player),70,y+h*.38);const t=String(x.points);g.fillText(t,930-g.measureText(t).width,y+h*.38)})}
+};
+const paint=async()=>{const el=$('#pages');if(!el)return;await Promise.all([document.fonts.load('40px "Bowlby One"'),document.fonts.load('600 30px Figtree'),document.fonts.load('800 30px Figtree')]).catch(()=>{});
+ const ps=pagesOf();el.innerHTML=ps.map((p,i)=>`<figure class="${p.f&&p.f.off&&p.k==='p'?'off':''}"><canvas role="img" aria-label="Albumseite ${i+1}"></canvas>${p.k==='p'&&(S.me.host||p.f.p===S.me.id)?`<button class="t" data-a="off" data-v="${p.f.id}">${p.f.off?'Wieder aufnehmen':'Herausnehmen'}</button>`:''}</figure>`).join('');
+ const cs=el.querySelectorAll('canvas');for(let i=0;i<ps.length;i++)if(cs[i].isConnected)await draw(cs[i],ps[i],560)};
+const makePdf=async step=>{const ps=pagesOf().filter(p=>p.k!=='p'||!p.f.off),c=document.createElement('canvas'),parts=[],off=[];let n=0;const enc=new TextEncoder;
+ const w=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);n+=b.length},obj=(i,s)=>{off[i]=n;w(`${i} 0 obj\n${s}\nendobj\n`)};
+ const mm=72/25.4,M=(206*mm).toFixed(2),a=(3*mm).toFixed(2),b=(203*mm).toFixed(2);
+ w('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${ps.length}/Kids[${ps.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
+ for(let i=0;i<ps.length;i++){step(i+1,ps.length);await draw(c,ps[i],2433);const j=new Uint8Array(await(await blobOf(c,.9)).arrayBuffer()),o=3+i*3,s=`q ${M} 0 0 ${M} 0 0 cm /I Do Q`;
+  obj(o,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${M} ${M}]/BleedBox[0 0 ${M} ${M}]/TrimBox[${a} ${a} ${b} ${b}]/Resources<</XObject<</I ${o+1} 0 R>>>>/Contents ${o+2} 0 R>>`);
+  off[o+1]=n;w(`${o+1} 0 obj\n<</Type/XObject/Subtype/Image/Width 2433/Height 2433/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);w(j);w('\nendstream\nendobj\n');obj(o+2,`<</Length ${s.length}>>\nstream\n${s}\nendstream`)}
+ const x=n;w(`xref\n0 ${off.length}\n0000000000 65535 f \n${off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);c.width=1;return new Blob(parts,{type:'application/pdf'})};
+
+
+/* ---------- Ablauf ---------- */
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3800)};
+const OK={lobby:['lobby'],play:['home','invite','rules','ask','shot','acc','what','hit'],show:['show','wait'],done:['done','ask2','album','show']};
+const base=()=>!S?'start':{lobby:'lobby',play:'home',show:S.me.host?'show':'wait',done:'done'}[S.phase];
+const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0,r:false};
+ document.body.className=V.n==='show'?'show':V.n==='hit'&&V.ok?'alarm':'';app.className=V.n;app.innerHTML=VIEWS[V.n]();if(V.n==='album')paint();if(V.n==='home')arm()};
+const go=(n,o)=>{V={n,...o};render();scrollTo(0,0)};
+let held=false;
+const arm=()=>{const b=$('#pad'),h=b.innerHTML,on=()=>{if(held)return;held=true;b.classList.add('on');b.innerHTML=`<b>${esc(S.mission||'Gleich kommt ein neuer Auftrag.')}</b>`},of=()=>{if(!held)return;held=false;b.classList.remove('on');b.innerHTML=h};held=false;
+ b.addEventListener('pointerdown',e=>{try{b.setPointerCapture(e.pointerId)}catch{}on()});for(const x of['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(x,of);
+ b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}});b.addEventListener('keyup',of);b.addEventListener('contextmenu',e=>e.preventDefault())};
+const enter=async r=>{store(r.token);await pull();go(base())};
+const A={
+start:()=>go('start'),setup:()=>go('setup'),join:()=>go('join'),home:()=>go(base()),rules:()=>go('rules'),ask:()=>go('ask'),ask2:()=>go('ask2'),invite:()=>go('invite'),acc:()=>go('acc'),album:async()=>{await photos();go('album')},
+rmc:v=>{D.custom.splice(v,1);render()},
+create:async()=>{if(!D.me.trim())return toast('Wie heißt du?'),$('#mename').focus();await enter(await rpc('create_party',{p_name:D.name,p_pack:D.pack,p_player:D.me,p_custom:D.custom}))},
+enter:async()=>{if(D.code.trim().length!==6)return toast('Der Code hat sechs Zeichen.');if(!D.me.trim())return toast('Wie heißt du?');await enter(await rpc('join_party',{p_code:D.code,p_player:D.me}));history.replaceState(null,'',location.pathname)},
+begin:async()=>{await my('start_party');await pull();go('home')},
+swap:async()=>{await my('swap_mission');await pull();render();toast('Neuer Auftrag liegt bereit.')},
+keep:async v=>{toast('Foto wird gesichert.');await foto('upload&auftrag='+(v?1:0),pend.b);URL.revokeObjectURL(pend.u);pend=null;await pull();go('home');toast('Foto im Kasten.')},
+again:()=>{URL.revokeObjectURL(pend.u);pend=null;go('home')},
+on:async on=>go('what',{on,o:await my('suspect',{p_target:on})}),
+guess:async v=>{const{on,o}=V,ok=await my('accuse',{p_target:on,p_text:o[v]});await pull();go('hit',{ok,on,t:o[v]})},
+show:async()=>{if(S.phase==='play')await my('end_party');await pull();toast('Fotos werden geladen.');await photos();$('#toast').hidden=true;go('show',{i:0,r:false})},
+replay:async()=>{await photos();go('show',{i:0,r:false})},
+next:()=>{if(!V.r)go('show',{i:V.i,r:true});else if(V.i+1<S.slides.length)go('show',{i:V.i+1,r:false});else return A.done()},
+prev:()=>V.r?go('show',{i:V.i,r:false}):V.i&&go('show',{i:V.i-1,r:true}),
+done:async()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(S.phase==='show')await my('end_party');await pull();go('done')},
+fs:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Vollbild geht hier nicht.')),
+off:async v=>{const s=S.slides.find(s=>s.photo===v);await my('hide_photo',{p_photo:v,p_hidden:!s.hidden});await pull();paint()},
+pdf:async()=>{const b=$('#pdf'),t=b.textContent;b.disabled=true;try{const data=await makePdf((i,n)=>b.textContent=`Seite ${i} von ${n}`),a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=(S.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Foto-Party')+'-Album.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}finally{b.disabled=false;b.textContent=t}},
+del:async()=>{if(S.me.host)await foto('delete');Object.values(url).forEach(u=>URL.revokeObjectURL(u));url={};store(null);S=null;go('start')}};
+const oops=x=>{if(x instanceof Refused){toast(x.message);if(/nicht angemeldet/.test(x.message)){store(null);S=null;go('start')}}else{console.warn(x);toast(x.message==='offline'?'Keine Verbindung. Versuch es gleich noch einmal.':'Das hat nicht geklappt. Versuch es noch einmal.')}};
+const run=async(k,v)=>{if(busy)return;busy=true;app.setAttribute('aria-busy','true');try{await A[k](v)}catch(x){oops(x)}finally{busy=false;app.removeAttribute('aria-busy')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||busy)return;$('#toast').hidden=true;run(b.dataset.a,b.dataset.v)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='join')return run('enter');const t=D.cin.trim();if(t.length<3)return;if(D.custom.length>=30)return toast('Mehr als 30 gehen nicht.');if(!D.custom.includes(t))D.custom.push(t);D.cin='';render();$('#cin').focus()});
+document.addEventListener('input',e=>{const k=e.target.dataset.d;if(k)D[k]=e.target.value;if(e.target.name==='pack')D.pack=e.target.value});
+document.addEventListener('change',async e=>{if(e.target.id!=='shot'||!e.target.files[0])return;try{const b=await shrink(e.target.files[0]);pend={b,u:URL.createObjectURL(b)};go('shot')}catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein anderes.')}});
+document.addEventListener('keydown',e=>{if(V.n!=='show'||busy)return;if(e.key==='ArrowRight')run('next');if(e.key==='ArrowLeft')run('prev')});
+/* Alle drei Sekunden nachsehen, ob sich etwas getan hat. In der Rangliste reicht ein ruhigerer Takt. */
+const tick=async()=>{if(T&&!document.hidden&&!busy&&!held&&V.n!=='show')try{const old=S,was=S?.phase,me=S?.me.id,n=S?.busts.length||0,ch=await pull();if(off){off=false;$('#toast').hidden=true}
+  if(ch&&!busy){if(was!==S.phase&&V.n==='shot'&&S.phase!=='play'){pend=null;toast('Die Party ist gerade zu Ende gegangen.')}
+   if(was!==S.phase||['lobby','home','done'].includes(V.n)&&!held)render();
+   const b=S.busts.length>n&&S.busts.find(b=>b.on===me&&!old.busts.some(o=>o.on===b.on&&o.text===b.text));if(b){navigator.vibrate?.(200);toast(`${nm(b.by)} hat dich erwischt! Du hast einen neuen Auftrag.`)}}
+ }catch(x){if(x instanceof Refused)oops(x);else if(!off){off=true;toast('Keine Verbindung. Ich versuche es weiter.')}}
+ setTimeout(tick,S?.phase==='done'?15000:3000)};
+(async()=>{try{T=localStorage.getItem('gast')}catch{}const c=new URLSearchParams(location.search).get('p');
+ if(T)try{await pull();if(S.slides)await photos()}catch(x){oops(x);if(T&&!S){app.innerHTML='<div class="full"><h2>Keine Verbindung</h2><p>Deine Party ist noch da. Lade die Seite neu, sobald du Netz hast.</p></div>';return}}
+ if(!S&&c){D.code=c.toUpperCase().slice(0,6);V={n:'join'}}else V={n:base()};render();tick()})();
+}
+</script></body></html>
