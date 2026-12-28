@@ -73,6 +73,7 @@ body.show{background:#2a1030;color:#ffe9a3}body.show main{--ink:#ffd42a;--bg:#2a
 .qr{background:#fff;padding:14px;border-radius:14px;width:min(240px,70vw)}.qr svg{display:block;width:100%;height:auto}
 .lob{display:grid;gap:20px;justify-items:center;text-align:center}.ppl div{background:var(--card);border-radius:14px;padding:10px 8px 14px;display:grid;justify-items:center;font-weight:800;overflow-wrap:anywhere}
 .home .pad{min-height:240px;flex:0 1 320px}#cd{text-transform:uppercase}
+.stamp{animation-delay:.8s;animation-fill-mode:backwards;white-space:nowrap}
 </style></head><body>
 <main id="app"></main><div id="toast" role="status" hidden></div>
 <script src="qrcode.js"></script>
@@ -161,11 +162,11 @@ acc:()=>`<div class="top"><h1>Wen hast du erwischt?</h1>${back()}</div><div clas
 what:()=>V.o.length?`<div class="top"><h1>Was hatte ${esc(nm(V.on))} vor?</h1>${back()}</div><p>Richtig bringt dir 2 Punkte, falsch kostet 1. Du hast einen Versuch.</p><div class="opts">${V.o.map((o,i)=>`<button data-a="guess" data-v="${i}">${esc(o)}</button>`).join('')}</div>`:`<div class="full">${face(ix(V.on))}<h2>Kein Versuch mehr</h2><p>Du hattest deinen Versuch bei ${esc(nm(V.on))}. Warte, bis es einen neuen Auftrag gibt.</p>${back()}</div>`,
 hit:()=>`<div class="full">${face(ix(V.on))}<h1>${V.ok?'Erwischt!':'Fehlalarm'}</h1><p>${V.ok?`${esc(nm(V.on))} ist aufgeflogen. Der Auftrag war: ${esc(V.t)}`:`${esc(nm(V.on))} hatte etwas anderes vor. Das kostet dich einen Punkt.`}</p><button data-a="home">Weiterfeiern</button></div>`,
 wait:()=>`<div class="full">${face(ix(S.me.id))}<h1>Handy weg!</h1><p>Die Enthüllung läuft bei ${esc(S.players.find(p=>p.host).name)}. Danach siehst du hier die Rangliste und das Album.</p></div>`,
-show:()=>{const a=S.slides;if(!a.length)return `<div class="full"><h1>Keine Fotos</h1><button data-a="done">Zur Rangliste</button></div>`;const s=a[V.i],r=V.r,by=s.by;
+show:()=>{const a=S.slides;if(!a.length)return `<div class="full"><h1>Keine Fotos</h1><button data-a="done">Zur Rangliste</button></div>`;const s=a[V.i],by=s.by;
  return `<div class="top"><strong>${V.i+1} von ${a.length}</strong><div class="row">${document.fullscreenEnabled?'<button class="t" data-a="fs">Vollbild</button>':''}<button class="t" data-a="done">Zur Rangliste</button></div></div>
-<div class="stage">${s.photo?`<div class="print" data-a="next"><img src="${url[s.photo]||''}" alt="Partyfoto ${V.i+1}">${r?`<span class="stamp ${by?'r':''}">${!s.text?'Tarnung':by?'Aufgeflogen':'Unentdeckt'}</span>`:''}</div>`:`<div class="full">${r?face(ix(s.player)):''}<h1>${r?'Aufgeflogen':'Kein Foto'}</h1></div>`}
-<div class="say" aria-live="polite">${!r?`<h1>${s.photo?'Wer war das?':'Wer flog vor dem Foto auf?'}</h1><p>Ratet laut, dann auflösen.</p>`:`<div class="who">${face(ix(s.player))}<h1>${esc(nm(s.player))}</h1></div><p>${s.text?'Auftrag: '+esc(s.text):'Ein Tarnfoto. Dahinter steckte gar nichts.'}</p>${by?`<p><strong>Erwischt von ${esc(nm(by))}.</strong></p>`:s.text?'<p><strong>Niemand hat es gemerkt.</strong></p>':''}`}</div></div>
-<div class="row"><button class="q" data-a="prev" ${V.i||r?'':'disabled'}>Zurück</button><button class="g" data-a="next">${r?(V.i+1<a.length?'Nächstes':'Zur Rangliste'):'Auflösen'}</button></div>`},
+<div class="stage">${s.photo?`<div class="print" data-a="next"><img src="${url[s.photo]||''}" alt="Partyfoto ${V.i+1}"><span class="stamp ${by?'r':''}">${!s.text?'Tarnung':by?'Aufgeflogen':'Unentdeckt'}</span></div>`:`<div class="full"><h1>Vor dem Foto aufgeflogen</h1></div>`}
+<div class="say" aria-live="polite"><div class="who">${face(ix(s.player))}<h1>${esc(nm(s.player))}</h1></div><p>${s.text?'Auftrag: '+esc(s.text):'Ein Tarnfoto. Dahinter steckte gar nichts.'}</p>${by?`<p><strong>Erwischt von ${esc(nm(by))}.</strong></p>`:s.text?'<p><strong>Niemand hat es gemerkt.</strong></p>':''}</div></div>
+<div class="row"><button class="q" data-a="prev" ${V.i?'':'disabled'}>Zurück</button><button class="g" data-a="next">${V.i+1<a.length?'Nächstes':'Zur Rangliste'}</button></div>`},
 done:()=>{const r=S.scores,mx=Math.max(1,r[0].points),w=r.filter(x=>x.points===r[0].points);
  return `<div class="top"><h1>${w.length>1?'Unentschieden: '+w.map(x=>esc(nm(x.player))).join(' und '):esc(nm(r[0].player))+' gewinnt'}</h1></div><ol class="rank">${r.map(x=>`<li>${face(ix(x.player))}<strong>${esc(nm(x.player))}</strong><span class="n">${x.points}</span><div class="bar"><i style="width:${Math.max(0,x.points)/mx*100}%"></i></div><small>${[[x.clean,'unentdeckt'],[x.caught,'mit Foto aufgeflogen'],[x.hits,'andere erwischt'],[x.misses,'Fehlalarm']].filter(q=>q[0]).map(q=>q.join(' ')).join(', ')||'Diesmal ganz unauffällig'}</small></li>`).join('')}</ol>
 ${S.open.length?`<div class="bust"><strong>Diese Aufträge blieben offen</strong>${S.open.map(m=>`<span>${esc(nm(m.player))}: ${esc(m.text)}</span>`).join('')}</div>`:''}
@@ -209,7 +210,7 @@ const makePdf=async step=>{const ps=pagesOf().filter(p=>p.k!=='p'||!p.f.off),c=d
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3800)};
 const OK={lobby:['lobby','ask2'],play:['home','ask2','invite','rules','ask','shot','acc','what','hit'],show:['show','wait'],done:['done','ask2','album','show']};
 const base=()=>!S?'start':{lobby:'lobby',play:'home',show:S.me.host?'show':'wait',done:'done'}[S.phase];
-const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join','choose'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0,r:false};
+const render=()=>{if(S&&!OK[S.phase].includes(V.n)||!S&&!['start','setup','join','choose'].includes(V.n)||V.n==='shot'&&!pend)V={n:base()};if(V.n==='show'&&V.i==null)V={n:'show',i:0};
  document.body.className=V.n==='show'?'show':V.n==='hit'&&V.ok?'alarm':'';app.className=V.n;app.innerHTML=VIEWS[V.n]();if(V.n==='album')paint();if(V.n==='home')arm()};
 const go=(n,o)=>{V={n,...o};render();scrollTo(0,0)};
 let held=false;
@@ -229,10 +230,10 @@ keep:async v=>{toast('Foto wird gesichert.');await queue({id:Date.now()+'-'+Math
 again:()=>{URL.revokeObjectURL(pend.u);pend=null;go('home')},
 on:async on=>go('what',{on,o:await my('suspect',{p_target:on})}),
 guess:async v=>{const{on,o}=V,ok=await my('accuse',{p_target:on,p_text:o[v]});await pull();go('hit',{ok,on,t:o[v]})},
-show:async()=>{if(S.phase==='play')await my('end_party');await pull();toast('Fotos werden geladen.');await photos();$('#toast').hidden=true;go('show',{i:0,r:false})},
-replay:async()=>{await photos();go('show',{i:0,r:false})},
-next:()=>{if(!V.r)go('show',{i:V.i,r:true});else if(V.i+1<S.slides.length)go('show',{i:V.i+1,r:false});else return A.done()},
-prev:()=>V.r?go('show',{i:V.i,r:false}):V.i&&go('show',{i:V.i-1,r:true}),
+show:async()=>{if(S.phase==='play')await my('end_party');await pull();toast('Fotos werden geladen.');await photos();$('#toast').hidden=true;go('show',{i:0})},
+replay:async()=>{await photos();go('show',{i:0})},
+next:()=>{if(V.i+1<S.slides.length)go('show',{i:V.i+1});else return A.done()},
+prev:()=>V.i&&go('show',{i:V.i-1}),
 done:async()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(S.phase==='show')await my('end_party');await pull();go('done')},
 fs:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Vollbild geht hier nicht.')),
 off:async v=>{const s=S.slides.find(s=>s.photo===v);await my('hide_photo',{p_photo:v,p_hidden:!s.hidden});await pull();paint()},
